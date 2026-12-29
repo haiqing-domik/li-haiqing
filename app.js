@@ -180,7 +180,7 @@ async function portfolio() {
   return {node,title:'Портфолио'};
 }
 const critique = {none:'Не указано',welcome:'Приветствую любую критику',soft:'Только в мягкой форме',no:'Не приветствую критику'};
-const roles = {author:'Автор',beta:'Бета',reader:'Читатель'};
+const roles = {author:'Автор',coauthor:'Соавтор',beta:'Бета',reader:'Читатель'};
 const defaults = {hidden_tags:[],hidden_ratings:[],compact_headers:false,blacklist_users:[],notify_chapters:true,notify_replies:true};
 const prefs = () => ({...defaults,...visitor.me?.preferences});
 const blocked = id => prefs().blacklist_users.includes(id);
@@ -590,7 +590,10 @@ function protectReader() {
   const editable = e => e.target.closest?.('input,textarea,[contenteditable=true]');
   for (const type of ['contextmenu','copy','cut','dragstart']) {
     document.addEventListener(type,e => {
-      if ($('#chapter-content') && !editable(e)) e.preventDefault();
+      if ($('#chapter-content') && !editable(e)) {
+        e.preventDefault();
+        if(type!=='dragstart') toast('Пожалуйста, поделитесь ссылкой на главу вместо копирования текста.');
+      }
     },true);
   }
   for (const type of ['keydown','keyup']) document.addEventListener(type,e => {
@@ -607,7 +610,10 @@ function protectReader() {
     if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) &&
         (['KeyC','KeyU','KeyS','KeyP'].includes(e.code) ||
          ['c','u','s','p'].includes(e.key.toLowerCase())) &&
-         !(editable(e) && (e.code === 'KeyC' || e.key.toLowerCase() === 'c')))) e.preventDefault();
+         !(editable(e) && (e.code === 'KeyC' || e.key.toLowerCase() === 'c')))) {
+      e.preventDefault();
+      if(type==='keydown' && !e.repeat) toast('Пожалуйста, поделитесь ссылкой на главу.');
+    }
   },true);
   window.addEventListener('blur',() => obscure(true));
   window.addEventListener('focus',() => obscure(false));
@@ -618,13 +624,49 @@ function protectReader() {
   document.addEventListener('visibilitychange',() => obscure(document.hidden || !document.hasFocus()));
 }
 function paragraph(text) {
-  const p = el('p',text);
-  const keys = ['leaf','line','ink','page'];
-  while (keys.length) {
-    const index = Math.floor(Math.random()*keys.length);
-    p.dataset[keys.splice(index,1)[0]] = Math.random().toString(36).slice(2);
+  if(text==='***'){
+    const divider=el('div',null,'scene-divider');
+    divider.append(el('span','❖'));
+    return divider;
   }
+  // Никакой HTML не интерпретируется. В документ попадают только текстовые узлы.
+  const p=el('p');
+  let offset=0;
+  for(const match of text.matchAll(/\*\*([^*]+)\*\*|\*([^*]+)\*/g)){
+    p.append(document.createTextNode(text.slice(offset,match.index)),
+      el(match[1]?'strong':'em',match[1] || match[2]));
+    offset=match.index+match[0].length;
+  }
+  p.append(document.createTextNode(text.slice(offset)));
   return p;
+}
+function readingProgress(){
+  const body=$('#chapter-content'), line=$('#reading-progress');
+  if(!body || !line)return;
+  const rect=body.getBoundingClientRect();
+  const fraction=rect.bottom<=innerHeight ? 1 : Math.max(0,-rect.top/Math.max(1,rect.height-innerHeight));
+  line.style.transform='scaleX('+fraction+')';
+  $('#to-top').hidden=scrollY<250;
+}
+function chapterHeader(node,item,items){
+  const words=item.content.replaceAll('*','').match(/\S+/g)?.length || 0;
+  const mark=el('div','© Ли Хайцин','watermark');
+  mark.setAttribute('aria-hidden','true');
+  const line=el('div');line.id='reading-progress';
+  const up=button('Наверх ↑',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+  up.id='to-top';up.hidden=true;
+  const jump=el('select',null,'chapterJump');
+  jump.setAttribute('aria-label',item.book_id?'Перейти к главе':'Перейти к заметке');
+  for(const row of items) jump.add(new Option((item.book_id?'Глава '+row.number+' · ':'')+row.title,chapterPath(row)));
+  jump.value=chapterPath(item);
+  jump.onchange=()=>location.hash=jump.value;
+  node.append(el('small',(item.book_id?' · ~':'~')+Math.max(1,Math.ceil(words/200))+' мин чтения'),jump,mark,line,up);
+}
+function exportChapter(row,format){
+  const {id,book_id,number,title,content,is_published,created_at,updated_at}=row;
+  const json=format==='json';
+  const text=json?JSON.stringify({id,book_id,number,title,content,is_published,created_at,updated_at},null,2):title+'\n\n'+content;
+  download('chapter-'+number+'-'+id+'.'+format,text,json?'application/json':'text/plain');
 }
 function action(label,fn) {
   const control = button(label,async () => {
@@ -878,6 +920,7 @@ async function reader(id,state) {
   const book = item.books;
   const node = el('article',null,'narrow');
   if (book) node.append(el('small','Глава ' + (i+1) + ' из ' + items.length));
+  chapterHeader(node,item,items);
   const body = el('div',null,'prose');
   body.id = 'chapter-content';
   for (const text of item.content.split(/[\r\n\u2028\u2029]+/))
@@ -938,7 +981,7 @@ async function betaPage(state) {
     .select('id,number,title,is_published,books(title)').not('book_id','is',null)
     .order('book_id').order('number').order('id'));
   for (const c of chapters) {
-    const caption = c.books.title+' · '+c.number+'. '+c.title+(c.is_published ? '' : ' (черновик)');
+    const caption = (c.books?.title || 'Без книги')+' · '+c.number+'. '+c.title+(c.is_published ? '' : ' (черновик)');
     menu.add(new Option(caption,c.id));
   }
   if (!chapters.length) area.append(empty('Глав для вычитки пока нет'));
@@ -954,13 +997,11 @@ async function betaPage(state) {
     if (!current) return;
     menu.disabled = true;
     try {
-      const chapter = await query(table('chapters').select('id,number,title,content')
+      const chapter = await query(table('chapters').select('id,book_id,number,title,content,is_published,created_at,updated_at')
         .eq('id',current).not('book_id','is',null).single());
       const text = el('div',chapter.content,'betaText');
       text.tabIndex = 0;
-      const saveText = button('Скачать главу (.txt)',() =>
-        download('chapter-'+chapter.number+'.txt','\uFEFFГлава '+chapter.number+' · '+
-          chapter.title+'\n\n'+chapter.content,'text/plain'));
+      const saveText = button('Экспорт .txt',()=>exportChapter(chapter,'txt'));
       const form = el('form'), historyBox = el('section');
       function field(caption,maxLength) {
         const label = el('label',caption), input = el('textarea');
@@ -977,7 +1018,8 @@ async function betaPage(state) {
       const submit = el('button','Отправить правку','button');
       form.append(submit);
       form.oninput = () => { dirty = true; };
-      area.append(el('h2',chapter.title),saveText,text,form,el('h2','Мои правки'),historyBox);
+      const saveJSON=button('Экспорт .json',()=>exportChapter(chapter,'json'));
+      area.append(el('h2',chapter.title),saveText,saveJSON,text,form,el('h2','Мои правки'),historyBox);
       async function refresh() {
         const names = {pending:'На рассмотрении',accepted:'Принята',rejected:'Отклонена'};
         const edits = await all(() => recent(table('beta_edits').select('*')
@@ -1070,6 +1112,7 @@ async function route() {
     $('#portrait').hidden=$('#settingsLink').hidden=!state.me;
     $('#portrait').replaceChildren(...(state.me?[picture(state.me)]:[]));
     $('#enter').textContent = state.id ? 'Выйти' : 'Войти / Регистрация';
+    $('#authorLink').hidden = !state.writer;
     $('#betaLink').hidden = !state.editor;
     $('#profileLink').hidden = !state.id || !state.allowed;
     updateBell();
@@ -1077,15 +1120,16 @@ async function route() {
     if (token !== generation) return;
     document.title = site;
     page.replaceChildren(result.node);
+    requestAnimationFrame(readingProgress);
     if (!document.hasFocus()) $('#chapter-content')?.classList.add('obscured');
     if (state.id && result.bookId) {
       query(db.rpc('mark_book_seen',{book:result.bookId})).then(updateBell)
         .catch(() => toast('Не удалось обновить уведомления'));
     }
     page.focus({preventScroll:true});
-    for (const a of document.querySelectorAll('header nav a')) {
+    for (const a of document.querySelectorAll('header nav a, #more a[href^="#/"]')) {
       a.removeAttribute('aria-current');
-      if (a.hasAttribute('data-shelf') ? hash.startsWith('#/book/') : a.hash === hash)
+      if (a.hasAttribute('data-shelf') ? hash.startsWith('#/book/') || Boolean(result.bookId) : a.hash === hash)
         a.setAttribute('aria-current','page');
     }
     if (result.key) {
@@ -1136,6 +1180,8 @@ addEventListener('scroll',() => {
 addEventListener('pagehide',remember);
 addEventListener('hashchange',route);
 protectReader();
+addEventListener('scroll',readingProgress,{passive:true});
+addEventListener('resize',readingProgress);
 setupLogin();
 const more = $('#more');
 document.addEventListener('click',event => {
