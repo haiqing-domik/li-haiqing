@@ -308,3 +308,256 @@ summary,.message strong,.comparison strong,.dropdown a:hover{color:var(--cinnaba
 .settingBody .choice input[type=radio]{padding:0;display:inline-block;width:18px;height:18px;margin:0}
 .settingBody button.danger,.settingsGrid aside .danger{color:#fff8e9;background:#963527;border-color:#963527}
 .settingsGrid aside button.danger:hover{color:#fff8e9;background:#75251c}
+
+/* Этап 5. Гохуа */
+body{background-image:radial-gradient(ellipse at 0 35%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 36%),radial-gradient(ellipse at 100% 80%,color-mix(in srgb,var(--ink) 5%,transparent),transparent 38%);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .24' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E")}
+.brand svg.seal{display:block;width:80px;height:80px;flex-shrink:0;transform:rotate(-8deg);color:#B33A2E;padding:0;border:0;background:none;writing-mode:horizontal-tb;filter:drop-shadow(0 2px 2px #40201725)}
+.hero{border:2px solid #ad8651;outline:1px solid #ceac71;outline-offset:-7px;box-shadow:0 10px 24px #52311420,inset 0 0 22px #99561f20}
+.book .cover{transition:transform .28s,box-shadow .28s;box-shadow:0 9px 16px #2c160e30,3px 2px 0 #b5a080,5px 4px 0 #eee1c8,6px 5px 0 #887459}
+.art:after{background:linear-gradient(90deg,#12080545,transparent 3%,#fff3 4%,#12070529 5%,transparent 7%)}
+@media(hover:hover){.book:hover .cover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 16px 21px #32170e40,4px 3px #d1bc97}}
+#chapter-content>p:first-of-type::first-letter{font-size:3.5em;font-family:'Lora',serif;line-height:.9;float:left;padding-right:8px;color:var(--cinnabar)}
+.scene-divider{display:flex;align-items:center;gap:18px;margin:2em 8%;color:var(--cinnabar);clear:both}
+.scene-divider:before,.scene-divider:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#ae8653)}
+.scene-divider:after{transform:scaleX(-1)}
+.watermark{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.06;color:var(--accent);font-family:'Lora',serif;transform:rotate(-15deg);display:grid;place-items:center;font-size:clamp(32px,7vw,100px);white-space:nowrap;user-select:none;overflow:hidden}
+body:has(.watermark){overflow-x:clip}
+#reading-progress{height:3px;background:var(--accent);position:fixed;top:0;left:0;width:100%;transform-origin:left;transform:scaleX(0);z-index:9;pointer-events:none}
+#to-top{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));right:4%;z-index:4;box-shadow:0 4px 20px #21120629;background:var(--strong);color:var(--bg)}
+.chapterJump{width:100%;margin:12px 0;min-width:0;text-overflow:ellipsis}
+#toast{z-index:15}
+#cover-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:14px}
+#cover-gallery figure{margin:0;max-width:205px}
+#cover-gallery img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px;box-shadow:0 5px 12px #29100720}
+#cover-gallery button,.chapterActions button{padding:9px 10px;margin:3px 2px}
+.chapterActions{padding:12px 0;border-bottom:1px solid var(--line)}
+.chapterActions strong{display:block;font:600 17px var(--serif)}
+.chapterActions .remove,#cover-gallery .remove{color:var(--cinnabar)}
+@media(max-width:700px){.brand svg.seal{width:52px;height:52px}.chapterJump{font-size:16px}.chapterActions button{min-height:44px}.bar{row-gap:6px}#to-top{bottom:calc(10px + env(safe-area-inset-bottom));opacity:.94}}
+@media(prefers-reduced-motion:reduce){.book .cover{transition:none}}
+
+/* ═══════════════════════════════════════════════════
+   ЛИ ХАЙЦИН · УЮТНЫЙ ДОМИК
+   Этап 5.1 — Шёлк, тушь и рисовая бумага
+   ═══════════════════════════════════════════════════ */
+
+:root {
+  --silk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bronze: #a28754;
+  --jade: #71866b;
+  --gold-glow: rgba(179, 146, 83, .23);
+  --warm-shadow: rgba(75, 48, 24, .13);
+  --silk-light: rgba(255, 249, 218, .38);
+  --ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='black' stroke-width='1.1' stroke-linejoin='round'%3E%3Cpath d='M0 0H120V120H0ZM0 60H20V40H40V20H60V0M60 0V20H80V40H100V60H120M120 60H100V80H80V100H60V120M60 120V100H40V80H20V60H0'/%3E%3Cpath d='M60 28L92 60L60 92L28 60ZM60 38L82 60L60 82L38 60ZM60 49L71 60L60 71L49 60Z'/%3E%3Cpath d='M0 12H12V0M108 0V12H120M120 108H108V120M12 120V108H0M0 27H27V0M93 0V27H120M120 93H93V120M27 120V93H0'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme="sepia"] {
+  --bronze: #ac8050;
+  --jade: #7d805e;
+  --gold-glow: rgba(179, 124, 54, .28);
+  --warm-shadow: rgba(80, 43, 16, .17);
+  --silk-light: rgba(255, 235, 190, .42);
+}
+[data-theme="dark"] {
+  --bronze: #c29c68;
+  --jade: #91a58a;
+  --gold-glow: rgba(213, 164, 87, .16);
+  --warm-shadow: rgba(0, 0, 0, .38);
+  --silk-light: rgba(255, 221, 175, .18);
+}
+
+/* Традиционная китайская оконная решётка */
+body {
+  isolation: isolate;
+  transition: background-color .45s ease, color .35s ease;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .045;
+  background-color: var(--accent);
+  -webkit-mask: var(--ornament) repeat center / 120px 120px;
+  mask: var(--ornament) repeat center / 120px 120px;
+}
+body::before { z-index: 0; }
+body > :is(header, main, footer) {
+  position: relative;
+  z-index: 1;
+}
+body > header { z-index: 5; }
+.watermark { pointer-events: none; width: max-content; max-width: 90%; height: 1.6em; margin: auto; }
+
+/* Проявление туши на бумаге */
+@keyframes inkFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#page > :not(.watermark, #reading-progress, #to-top, :has(.watermark)),
+#page article:has(> .watermark) > :is(h1, .tools, .prose, .chapterJump),
+.book, .row, .settingBody, .comparison,
+#cover-gallery figure, .message, .dropdown {
+  animation: inkFadeIn .45s var(--silk-ease) backwards;
+}
+.grid .book:nth-child(2) { animation-delay: .055s; }
+.grid .book:nth-child(3) { animation-delay: .11s; }
+.grid .book:nth-child(4) { animation-delay: .165s; }
+.grid .book:nth-child(5) { animation-delay: .22s; }
+.grid .book:nth-child(6) { animation-delay: .275s; }
+
+/* Шёлковые ленты и бронзовый кант */
+:is(.btn, .btn-primary, .button, button, .pager a) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--bronze) 48%, var(--line));
+  background-image: linear-gradient(145deg, #ffffff12, #39200908);
+  box-shadow: inset 0 1px 0 #ffffff20, 0 2px 5px var(--warm-shadow);
+  transition: transform .35s var(--silk-ease),
+              box-shadow .4s var(--silk-ease),
+              border-color .35s ease, color .3s ease,
+              background-color .35s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:is(.btn-primary, .button, button[aria-pressed="true"]),
+.hero .button, .editor .button, .social .button {
+  background-image: linear-gradient(135deg, #fff4cf19, #26080020);
+  box-shadow: inset 0 0 0 1px #e6c58e65,
+              inset 0 0 0 3px #ffffff0b,
+              0 3px 9px var(--warm-shadow);
+}
+:is(.btn, .btn-primary, .button, button, .pager a)::before {
+  content: "";
+  position: absolute;
+  inset: -45% -35%;
+  background: linear-gradient(105deg, transparent 38%,
+              var(--silk-light) 50%, transparent 62%);
+  transform: translateX(-85%);
+  transition: transform .5s var(--silk-ease);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.btn, .btn-primary, .button, button, .pager a):not(:disabled):hover {
+    transform: translateY(-2px);
+    border-color: var(--bronze);
+    box-shadow: inset 0 0 0 1px #e6c58e40,
+                0 6px 15px var(--warm-shadow),
+                0 0 12px var(--gold-glow);
+  }
+  :is(.btn, .btn-primary, .button, button, .pager a):hover::before {
+    transform: translateX(85%);
+  }
+}
+:is(.btn, .btn-primary, .button, button, .pager a):not(:disabled):active {
+  transform: scale(.97);
+  transition-duration: .12s;
+  box-shadow: inset 0 2px 6px var(--warm-shadow);
+}
+
+/* Переплёты старинных книг */
+.book, a.row, #cover-gallery figure {
+  border-radius: 6px;
+  transition: transform .5s var(--silk-ease),
+              box-shadow .5s ease, background-color .4s ease;
+}
+.book .art, .book .cover {
+  overflow: hidden;
+  transition: transform .6s var(--silk-ease), box-shadow .5s ease;
+}
+.art :is(.panel, img) {
+  transition: transform .6s var(--silk-ease);
+  transform-origin: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .book:hover, #cover-gallery figure:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px var(--warm-shadow),
+                0 0 0 1px var(--gold-glow),
+                0 0 22px var(--gold-glow);
+  }
+  .book:hover .cover { transform: none; }
+  .book:hover .art :is(.panel, img) { transform: scale(1.03); }
+  a.row:hover {
+    transform: translateY(-2px);
+    background-color: color-mix(in srgb, var(--wash) 55%, transparent);
+    box-shadow: 0 4px 14px var(--warm-shadow);
+  }
+}
+
+/* Скользящий след каллиграфической кисти */
+nav a, .dropdown a, .settingsGrid aside button,
+.tools button, #workspace nav button {
+  position: relative;
+  text-decoration: none !important;
+}
+:is(nav a, .dropdown a, .settingsGrid aside button,
+.tools button, #workspace nav button)::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 8%;
+  width: 84%;
+  height: 2px;
+  background: currentColor;
+  clip-path: polygon(0 60%, 15% 15%, 71% 0, 100% 50%, 78% 85%, 12% 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .45s var(--silk-ease);
+}
+nav a::after, .dropdown a::after { background: var(--cinnabar); }
+#more .dropdown a[aria-current]::after { transform: scaleX(1); }
+:is(nav a, .dropdown a, .settingsGrid aside button,
+.tools button, #workspace nav button):is(:hover, [aria-current],
+[aria-pressed="true"])::after {
+  transform: scaleX(1);
+}
+
+/* Бронза, нефрит и мягкое выделение */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bronze) var(--bg);
+}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(var(--bronze), var(--jade));
+  border-radius: 12px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--jade); }
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, var(--bg));
+  color: var(--ink);
+}
+:focus-visible:not(#page) {
+  outline: 2px solid var(--bronze);
+  outline-offset: 4px;
+}
+
+/* Смартфоны и доступность */
+@media (max-width: 700px) {
+  .bar .utilities #theme { width: 110px; padding-inline: 7px; font-size: 14px; }
+  .bar .utilities #more .dropdown { right: -100px; max-width: 88vw; }
+  .bar nav a, .bar #more summary, .bar #theme { min-height: 44px; }
+  #to-top { padding: 8px 10px; min-height: 44px; }
+  body::after {
+    -webkit-mask-size: 88px 88px;
+    mask-size: 88px 88px;
+  }
+  .book, a.row { animation-delay: 0s !important; }
+  .book:hover .cover { transform: none; }
+  .tools button, .pager a, .settingsGrid aside button { min-height: 44px; }
+  .settingsGrid aside button { flex-shrink: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .book:hover, .book:hover .cover,
+  .book:hover .art :is(.panel, img),
+  button:hover, .button:hover { transform: none !important; }
+}
