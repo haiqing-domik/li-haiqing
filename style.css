@@ -2,11 +2,11 @@
   --bg:#FAF6EF; --ink:#2B2B2B; --accent:#6B7F5C;
   --line:color-mix(in srgb,var(--ink) 15%,transparent);
   --wash:color-mix(in srgb,var(--accent) 12%,var(--bg));
-  --strong:color-mix(in srgb,var(--accent) 66%,var(--ink));
+  --strong:#43553b;
   --serif:Lora,Georgia,serif;
 }
-[data-theme=sepia]{--bg:#F4ECD8;--ink:#3A3226;--accent:#A05A3C}
-[data-theme=dark]{--bg:#1E1E1C;--ink:#E8E3D8;--accent:#9C6B4F;color-scheme:dark}
+[data-theme=sepia]{--bg:#F4ECD8;--ink:#3A3226;--accent:#A05A3C;--strong:#733e2d}
+[data-theme=dark]{--bg:#1E1E1C;--ink:#E8E3D8;--accent:#9C6B4F;--strong:#e1b599;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,sans-serif;overflow-wrap:anywhere}
 .wrap{width:min(1120px,91%);margin:auto}
@@ -15,10 +15,10 @@ header,footer,.row{border-bottom:1px solid var(--line)}
 .bar,footer,.pager{justify-content:space-between}
 .bar,footer{padding:22px 0;font-size:14px}
 .brand{font:600 21px var(--serif);gap:10px}
-.brand svg,small,.narrow a,a:hover,nav [aria-current]{color:var(--strong)}
+.brand svg,small,.narrow a:not(.button),a:not(.button):hover,nav [aria-current]{color:var(--strong)}
 nav{gap:clamp(14px,2.4vw,36px)}
 a{color:inherit;text-decoration:none}
-nav [aria-current],.narrow a:hover{text-decoration:underline;text-underline-offset:7px}
+nav [aria-current],.narrow a:not(.button):hover{text-decoration:underline;text-underline-offset:7px}
 button,select,.button{font:500 14px Inter,sans-serif;cursor:pointer;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:11px 15px}
 .button{display:inline-block;background:var(--strong);color:var(--bg);padding:14px 22px}
 .button:hover{background:var(--ink);color:var(--bg)}
@@ -166,7 +166,7 @@ details{margin-block:16px}
 
 .brandText small{
   display:block;margin-top:4px;text-transform:none;letter-spacing:.04em;
-  font:500 14px/1.35 Inter,sans-serif;color:color-mix(in srgb,var(--ink) 68%,var(--bg))
+  font:500 14px/1.35 Inter,sans-serif;color:color-mix(in srgb,var(--ink) 80%,var(--bg))
 }
 #editCount{display:inline-block;min-width:1.6em;padding:.1em .4em;border-radius:1em;background:var(--wash);color:var(--ink)}
 .betaText{max-height:52vh;overflow:auto;white-space:pre-wrap;font:18px/1.8 var(--serif);padding:16px;background:var(--wash);border-radius:16px}
@@ -217,7 +217,7 @@ summary,.message strong,.comparison strong,.dropdown a:hover{color:var(--cinnaba
  .art .vertical{font-size:clamp(12px,3.7vw,16px)}
  .brandText small{margin-top:1px}
 }
-@media(max-width:390px){.utilities select{width:72px}.bar{gap:6px}.brand{font-size:17px}}
+@media(max-width:390px){.utilities select{width:auto}.bar{gap:6px}.brand{font-size:17px}}
 
 
 @media(max-width:700px){
@@ -266,7 +266,7 @@ summary,.message strong,.comparison strong,.dropdown a:hover{color:var(--cinnaba
 .settingsGrid aside small:first-child{margin-top:0}
 .settingsGrid aside button{border:0;text-align:left;background:none;border-radius:4px;padding:10px 12px;font:500 16px var(--serif)}
 .settingsGrid aside button:is(:hover,[aria-pressed=true]){background:var(--wash);box-shadow:inset 3px 0 var(--cinnabar)}
-.settingsGrid aside button.danger{margin-top:24px;color:var(--cinnabar);border:1px solid currentColor}
+.settingsGrid aside button.danger{margin-top:24px;border:1px solid transparent}
 .settingBody{max-width:710px;min-width:0}
 .settingBody h2{margin-top:0}
 .settingBody .choice{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -298,7 +298,7 @@ summary,.message strong,.comparison strong,.dropdown a:hover{color:var(--cinnaba
  .settingsGrid aside small{display:none}
  .settingsGrid aside button,.settingsGrid aside button.danger{white-space:nowrap;flex:none;margin:0;min-height:44px}
  .settingsGrid aside button[aria-pressed=true]{box-shadow:inset 0 -3px var(--cinnabar)}
- .profileFace .userAvatar{width:72px;margin-top:-30px}
+ .profileFace .userAvatar{width:72px;margin-top:-30px;font-size:32px}
  .profileFace{padding:0;gap:8px}
  .profileFace h1{max-width:calc(100% - 85px)}
  .bookTags,.blurb{font-size:13px}
@@ -306,7 +306,7 @@ summary,.message strong,.comparison strong,.dropdown a:hover{color:var(--cinnaba
  .bar:has(#portrait:not([hidden])) #portrait{margin-right:auto}
 }
 .settingBody .choice input[type=radio]{padding:0;display:inline-block;width:18px;height:18px;margin:0}
-.settingBody button.danger,.settingsGrid aside .danger{color:#fff8e9;background:#963527;border-color:#963527}
+.settingBody button.danger,.settingsGrid aside button.danger{color:#fff8e9;background:#963527;border-color:#963527}
 .settingsGrid aside button.danger:hover{color:#fff8e9;background:#75251c}
 
 /* Этап 5. Гохуа */
@@ -369,7 +369,7 @@ body:has(.watermark){overflow-x:clip}
 /* Традиционная китайская оконная решётка */
 body {
   isolation: isolate;
-  transition: background-color .45s ease, color .35s ease;
+  transition: none;
 }
 body::after {
   content: "";
@@ -417,8 +417,7 @@ body > header { z-index: 5; }
   box-shadow: inset 0 1px 0 #ffffff20, 0 2px 5px var(--warm-shadow);
   transition: transform .35s var(--silk-ease),
               box-shadow .4s var(--silk-ease),
-              border-color .35s ease, color .3s ease,
-              background-color .35s ease;
+              border-color .25s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
@@ -433,6 +432,8 @@ body > header { z-index: 5; }
   content: "";
   position: absolute;
   inset: -45% -35%;
+  z-index: -1;
+  opacity: .24;
   background: linear-gradient(105deg, transparent 38%,
               var(--silk-light) 50%, transparent 62%);
   transform: translateX(-85%);
@@ -566,10 +567,10 @@ html {
 #cover-gallery:not(:empty) {margin-block:1rem;align-items:start}
 #cover-gallery figure {padding:10px;border:1px solid var(--bronze);border-radius:8px;min-width:0;background:var(--wash)}
 #cover-gallery .primary {box-shadow:inset 0 0 0 3px var(--gold-glow),0 6px 16px var(--warm-shadow)}
-#cover-gallery .primary button:disabled {opacity:1;color:var(--accent);font-weight:bold}
+#cover-gallery .primary button:disabled {opacity:1;color:var(--strong);font-weight:bold}
 #cover-gallery img {display:block;box-shadow:0 4px 10px var(--warm-shadow);margin-bottom:8px}
 #cover-gallery button {width:100%;margin-inline:0;white-space:normal}
-#book-cover-files::file-selector-button {color:var(--accent);border:1px solid var(--bronze);border-radius:6px;padding:.65em;background:var(--wash);cursor:pointer}
+#book-cover-files::file-selector-button {color:var(--strong);border:1px solid var(--bronze);border-radius:6px;padding:.65em;background:var(--wash);cursor:pointer}
 #coverStatus {overflow-wrap:anywhere}
 :focus-visible {outline:2px solid var(--bronze);outline-offset:3px}
 @media(max-width:520px){
@@ -577,3 +578,72 @@ html {
   #cover-gallery figure {padding:6px}
   #cover-gallery button {min-height:44px;font-size:14px;padding:5px}
 }
+
+
+/* 5.3 · Читаемые подписи и состояния управления */
+:is(button, .button, .pager a) {
+  max-inline-size:100%;
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:center;
+}
+button:disabled {cursor:default; opacity:1}
+button:not(.button):not(.danger):disabled {color:var(--strong);background:var(--wash);box-shadow:none}
+button:disabled::before {display:none}
+:is(input,textarea)::placeholder {color:color-mix(in srgb,var(--ink) 78%,var(--bg));opacity:1}
+:is(button,.button,select,input,textarea,summary,a):focus-visible {
+  outline:2px solid var(--strong);outline-offset:3px;
+}
+:is(.tools button,#workspace nav button,.settingsGrid aside button)[aria-pressed=true] {
+  background:var(--cinnabar);color:var(--paper);font-weight:600;
+  box-shadow:inset 0 0 0 1px #0001;
+}
+:is(.tools button,#workspace nav button,.settingsGrid aside button)[aria-pressed=true]::after {
+  transform:none;bottom:2px;left:15%;width:70%;
+}
+#workspace nav button,.tools button {padding-block:11px}
+#authDialog .tools {display:flex;flex-wrap:wrap;gap:8px}
+#authDialog h2 {font-size:clamp(21px,5vw,28px)}
+#more .dropdown {max-height: min(65dvh, 32rem);overscroll-behavior:contain}
+#more .dropdown a {padding-inline:10px}
+#more .dropdown a:is(:hover,:focus-visible,[aria-current]) {background:var(--wash);color:var(--strong)}
+#more .dropdown a::after {bottom:1px}
+.bar nav a[aria-current]{text-decoration:none;font-weight:600}
+.bar nav a::after {bottom:0}
+#to-top {min-height:44px}
+#chapter-content {scroll-margin-top:12px}
+#toast {max-height:35dvh;overflow:auto}
+body:has(#to-top:not([hidden])) #toast {bottom:calc(78px + env(safe-area-inset-bottom))}
+.settingsJump {display:none}
+.editor .chapterActions button {min-height:42px}
+#cover-gallery .primary button:disabled {color:var(--strong);background:var(--wash)}
+@media(max-width:800px){
+  .settingsJump {display:block;width:100%;font-size:16px;border-radius:6px;min-height:46px}
+  .settingsGrid aside button:not(.danger) {display:none}
+  .settingsGrid aside {order:3;overflow:visible;border:0;border-top:1px solid var(--line);padding-top:18px}
+  .settingsGrid aside button.danger {margin:0}
+  .settingsGrid .settingBody h2 {margin-top:0}
+}
+@media(max-width:700px){
+  :is(button,.button,select,summary,.dropdown a) {min-height:44px}
+  .editor input:not([type=checkbox]),.tools input[type=search],input:not([type=checkbox]),textarea,.editor textarea {font-size:16px}
+  .bar nav a {display:flex;align-items:center;font-size:clamp(12px,3.3vw,15px)}
+  .bar .utilities #theme {width:112px}
+  #shelf+.tools {grid-template-columns:auto minmax(0,1fr) minmax(0,1.5fr)}
+  #shelf+.tools button {font-size:clamp(14px,3.8vw,16px);line-height:1.25;padding:9px 5px}
+  #workspace nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #workspace nav button {padding:10px 6px}
+  #workspace nav button:first-child {grid-column:1/-1}
+  #authDialog {padding:18px}
+  #authDialog .tools button {flex:1 1 auto;padding-inline:10px}
+  #authDialog #submitLogin {flex-basis:100%}
+  #cover-gallery figure button {padding:8px 3px}
+}
+@media(max-width:380px){
+ .bar nav {display:grid;grid-template-columns:1fr 1.4fr;gap:0 6px}
+ .bar nav a {justify-content:center;font-size:14px}
+ .bar .utilities {width:100%;justify-content:flex-end}
+ .bar .brand {margin-inline:auto}
+}
+.empty button {display:block;margin:14px auto 0}

@@ -369,7 +369,11 @@ function settingsPage(state) {
   node.append(el('h1','Настройки'));
   if(!state.id || !state.active){askLogin(node,state);if(state.id)node.append(action('Удалить аккаунт',()=>deleteAccount(state)));return {node,title:'Настройки'};}
   const grid=el('div',null,'settingsGrid'), menu=el('aside'), body=el('section',null,'editor settingBody');
-  grid.append(menu,body);node.append(grid);
+  const jump=el('select',null,'settingsJump');
+  jump.setAttribute('aria-label','Раздел настроек');
+  const sections=new Map();
+  jump.onchange=()=>sections.get(jump.value)?.click();
+  grid.append(jump,menu,body);node.append(grid);
   const tabs=[
     ['Настройки профиля','Общее','Личная информация','Аватар и фон профиля'],
     ['Безопасность','Смена имени','Электронная почта','Смена пароля'],
@@ -378,6 +382,7 @@ function settingsPage(state) {
   let serial=0;
   async function show(name,tab){
     const token=++serial;
+    jump.value=name;
     for(const b of menu.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b===tab));
     const form=el('form'), output=el('output');
     output.setAttribute('role','status');
@@ -458,7 +463,14 @@ function settingsPage(state) {
   }
   for(const [heading,...labels] of tabs){
     menu.append(el('small',heading));
-    for(const name of labels) menu.append(action(name,tab=>show(name,tab)));
+    const group=el('optgroup');group.label=heading;
+    for(const name of labels) {
+      const tab=action(name,t=>show(name,t));
+      sections.set(name,tab);
+      menu.append(tab);
+      group.append(new Option(name,name));
+    }
+    jump.append(group);
   }
   const remove=action('Удалить аккаунт',()=>deleteAccount(state));
   remove.className='danger';menu.append(remove);
@@ -511,6 +523,7 @@ async function home() {
   search.setAttribute('aria-label',search.placeholder);
   controls.append(genre,search);
   const results = el('div');
+  results.setAttribute('aria-live','polite');
   node.append(heading,controls,results);
   function render() {
     for (const [value,tab] of tabs) tab.setAttribute('aria-pressed',String(status === value));
@@ -532,6 +545,13 @@ async function home() {
       grid.append(card);
     }
     results.replaceChildren(grid.childElementCount ? grid : empty(books.length ? 'Ничего не найдено' : 'Здесь скоро появятся книги'));
+    if (books.length && !grid.childElementCount) {
+      results.firstChild.append(button('Сбросить фильтры',()=>{
+        genre.value=search.value=status='';
+        render();
+        search.focus();
+      }));
+    }
     if (hits.length || (!q && eligible.length))
       results.append(el('h2',q ? 'Найденные главы' : 'Свежие главы'),list(q ? hits : hits.slice(0,10)));
   }
@@ -565,9 +585,15 @@ function settings(body) {
   spacing.value = read('spacing','1.8');
   if (!spacing.value) spacing.value = '1.8';
   const display = el('span');
+  const less=button('A−',()=>update(-2)), more=button('A+',()=>update(2));
+  less.setAttribute('aria-label','Уменьшить шрифт');
+  more.setAttribute('aria-label','Увеличить шрифт');
+  display.setAttribute('aria-live','polite');
   function update(delta) {
     size = Math.min(34,Math.max(14,size + delta));
+    less.disabled=size<=14;more.disabled=size>=34;
     display.textContent = size + ' px';
+    requestAnimationFrame(readingProgress);
     body.style.fontFamily = family.value === 'Lora' ? 'var(--serif)' :
       family.value === 'Inter' ? 'Inter,sans-serif' : 'Georgia,serif';
     save('fontFamily',family.value);
@@ -577,7 +603,7 @@ function settings(body) {
     save('spacing',spacing.value);
   }
   family.onchange = spacing.onchange = () => update(0);
-  tools.append(button('A−',() => update(-2)),display,button('A+',() => update(2)),spacing,family);
+  tools.append(less,display,more,spacing,family);
   update(0);
   return tools;
 }
@@ -1089,7 +1115,14 @@ async function resolve(hash,state) {
 function remember() {
   if (progressKey) save(progressKey,Math.round(scrollY));
 }
+function markHomeSection(shelf) {
+  for(const a of document.querySelectorAll('header nav a[href="#/"]')){
+    if(a.hasAttribute('data-shelf')===shelf)a.setAttribute('aria-current','page');
+    else a.removeAttribute('aria-current');
+  }
+}
 function scrollShelf() {
+  markHomeSection(true);
   $('#shelf')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
 }
 async function route() {
@@ -1170,7 +1203,7 @@ document.addEventListener('click',event => {
   if (location.hash !== '#/') location.hash = '#/';
   else if (!page.hasAttribute('aria-busy')) {
     if (shelfRequested) scrollShelf();
-    else scrollTo(0,0);
+    else {markHomeSection(false);scrollTo(0,0);}
     shelfRequested = false;
   }
 });
@@ -1189,7 +1222,7 @@ const more = $('#more');
 document.addEventListener('click',event => {
   if (!more.contains(event.target) || event.target.closest('.dropdown a,.dropdown button')) more.open=false;
 });
-document.addEventListener('keydown',e => { if(e.key==='Escape') more.open=false; });
+document.addEventListener('keydown',e => { if(e.key==='Escape' && more.open){more.open=false;more.querySelector('summary').focus();} });
 if (previewOnly) {
 (() => {
   const books=[
