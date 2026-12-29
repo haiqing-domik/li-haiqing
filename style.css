@@ -724,3 +724,46 @@ body:has(#to-top:not([hidden])) #toast {bottom:calc(78px + env(safe-area-inset-b
 @media(min-width:701px) and (max-width:940px){
   [data-theme=dark] .hero::before {background:linear-gradient(90deg,#241e1bfa,#28221fda 40%,#28221fb8 52%,#211b1838 80%)}
 }
+
+/* 6.0 · Витрина и страницы сообщества */
+.front6 {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(22px,5vw,64px);margin-top:42px}
+.front6 h2 {margin-top:0}
+.front6 aside {align-self:start;display:grid;gap:14px;min-width:0;padding:clamp(18px,3vw,34px);border:1px solid var(--frame);border-radius:8px;
+  background:linear-gradient(140deg,var(--wash),var(--bg));box-shadow:0 6px 18px var(--warm-shadow)}
+.front6 aside h3 {margin:8px 0 0;padding-top:16px;border-top:1px solid var(--line);font:500 23px/1.3 var(--serif)}
+.front6 .identity {font-size:23px}
+.front6 .userAvatar {width:52px}
+.front6 p {margin:0;font:17px/1.6 var(--serif)}
+.front6 .newsText {max-height:14em;overflow:auto;white-space:pre-line}
+.front6 details {margin:0}
+.front6+ h2 {margin-top:36px}
+.volume {min-width:0}
+.volume .book {display:block}
+.credit,.narrow a.credit {display:block;width:fit-content;max-width:100%;margin:7px 0 13px;color:var(--cinnabar);font:500 16px/1.5 var(--serif);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--frame)}
+.credit:hover,.narrow a.credit:hover {text-decoration-color:currentColor}
+.chapterRow6 {border-bottom:1px solid var(--line)}
+.chapterRow6 .row {border:0;padding-bottom:0}
+.chapterRow6 .credit {margin-top:4px}
+.stats6 {white-space:pre-wrap;color:var(--strong);font-weight:500;line-height:2}
+.peopleList {display:grid;gap:12px}
+.peopleSearch {width:100%;margin-bottom:20px}
+.profilePanel {margin-top:24px;min-height:120px}
+.profilePanel .message .message {margin-left:10px;padding-left:14px;border-left:2px solid var(--line)}
+.profilePanel .message .message p {font-size:16px}
+.profilePanel .grid {grid-template-columns:repeat(auto-fill,minmax(min(185px,100%),1fr));gap:22px}
+.profilePanel .message summary {text-align:left}
+#chapter-content.obscured {transition:filter .12s}
+#chapter-content.editing6 p {cursor:pointer;border-left:3px solid var(--frame);padding-left:12px}
+#chapter-content.editing6 p:is(:hover,:focus-visible,.chosen6) {border-color:var(--cinnabar);background:var(--wash);outline:none}
+.inlineBeta:empty {display:none}
+.betaDialog {background:var(--bg);color:var(--ink);border:1px solid var(--frame);border-radius:10px;padding:20px;width:min(600px,94vw);max-height:88dvh}
+.betaDialog::backdrop {background:#17141188}
+.betaDialog h2 {margin:0 0 10px}
+.betaDialog button {margin:6px 8px 0 0}
+.betaDialog textarea {font:17px/1.6 var(--serif)}
+@media(max-width:760px){
+ .front6 {grid-template-columns:minmax(0,1fr);gap:22px;margin-top:30px}
+ .profilePanel .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .credit,.narrow a.credit {font-size:15px}
+ .profileFace h1 {overflow-wrap:anywhere}
+}

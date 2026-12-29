@@ -374,6 +374,7 @@ async function decideEdit(edit,decision) {
   const review = value => query(db.rpc('review_beta_edit',{edit_id:edit.id,decision:value}));
   let result = await review(decision);
   if (result === 'conflict') {
+    if(edit.paragraph_index!=null)throw Error('Абзац изменился. Проверьте текст и запросите новую правку.');
     if (!confirm('Автозамена невозможна. Фрагмент изменён, повторяется или результат недопустим. Отметить правку принятой без изменения главы?')) return;
     result = await review('manual');
   }
@@ -384,25 +385,33 @@ async function decideEdit(edit,decision) {
 }
 async function loadEdits() {
   const rows = await all(() => recent(table('beta_edits')
-    .select('*,profiles(username),chapters(number,title,books(title))').eq('status','pending')));
+    .select('*,profiles(username),chapters(number,title,books(title))')));
   const box = $('#editPanel');
   box.replaceChildren(el('h2','Правки от бет'),button('Обновить',() => run(loadEdits)));
   ++countVersion;
-  $('#editCount').textContent = String(rows.length);
+  const archive=el('details'),pending=rows.filter(r=>r.status==='pending').length;
+  archive.append(el('summary','История правок · '+(rows.length-pending)));
+  $('#editCount').textContent=String(pending);
+  if(!pending && rows.length)box.append(empty('Новых правок нет'));
   if (!rows.length) box.append(empty('Новых правок нет'));
   for (const row of rows) {
     const item = el('article',null,'message');
     const chapter = row.chapters;
     item.append(el('h3',(chapter?.books?.title || 'Без книги')+' · '+(chapter?.number ?? '')+'. '+(chapter?.title || 'Глава недоступна')),
-      el('strong',row.profiles?.username || 'Редактор'),el('time',' · '+new Date(row.created_at).toLocaleString('ru-RU')),
+      link(row.profiles?.username || 'Редактор',profilePath(row.beta_id)),el('time',' · '+new Date(row.created_at).toLocaleString('ru-RU')),
       comparison(row));
     if (row.comment) item.append(el('p',row.comment));
+    if(row.status!=='pending'){
+      item.append(el('small',row.status==='accepted'?'Принято':'Отклонено'));
+      archive.append(item);continue;
+    }
     const actions = el('div',null,'tools');
     actions.append(button('Принять',() => run(() => decideEdit(row,'accepted'))),
       button('Отклонить',() => run(() => decideEdit(row,'rejected'))));
     item.append(actions);
     box.append(item);
   }
+  if(rows.length>pending)box.append(archive);
   adminTab('edits');
 }
 $('#editsTab').onclick = () => run(async () => {
@@ -410,7 +419,7 @@ $('#editsTab').onclick = () => run(async () => {
   await loadEdits();
 });
 setInterval(() => {
-  if (isOwner && userId && !document.hidden && !busy) editBadge();
+  if (userId && !document.hidden && !busy) editBadge();
 },60000);
 function adminTab(tab) {
   for (const [name,panel] of [['library','libraryPanel'],['moderation','moderation'],['edits','editPanel']]) {
@@ -449,7 +458,7 @@ async function loadModeration() {
   if (!requests.length) box.append(empty('Новых заявок нет'));
   for (const row of requests) {
     const block = el('div',null,'row');
-    const info = el('span',row.profiles?.username || 'Читатель');
+    const info = link(row.profiles?.username || 'Читатель',profilePath(row.user_id));
     info.append(el('small',row.user_id));
     block.append(info,moderationAction('Одобрить',() =>
       query(db.rpc('approve_reader',{reader:row.user_id}))));
@@ -493,7 +502,8 @@ async function start(user) {
   if (user) {
     const state = await query(db.rpc('reader_state'));
     isOwner=state.author;
-    for(const id of ['#moderationTab','#editsTab','#backup']) $(id).hidden=!isOwner;
+    $('#editsTab').hidden=!state.writer;
+    for(const id of ['#moderationTab','#backup']) $(id).hidden=!isOwner;
     if (!state.writer || state.id !== user.id) {
       await db.auth.signOut({scope:'local'});
       $('#workspace').hidden = $('#logout').hidden = true;
@@ -505,7 +515,7 @@ async function start(user) {
   $('#logout').hidden = !user;
   if (!user) return;
   userId = user.id;
-  if(isOwner)editBadge();
+  editBadge();
   await loadLibrary(...read(lastEditorKey(),'').split(':'));
 }
 $('#login').onsubmit = event => {
