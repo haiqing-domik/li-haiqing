@@ -799,3 +799,21 @@ button.count61{font-size:.84rem;padding:.4rem .7rem;margin:.25rem 0 .7rem}
  .tools.reacts62{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px}
  .tools.reacts62 button{justify-content:center;padding:.3rem .1rem;min-width:0}
 }
+
+/* 6.3 · Обложки и страница автора */
+img.cover.custom{display:block;position:static;height:auto;aspect-ratio:2/3;object-fit:contain;outline:none;background:none}
+.bookTitle63{display:block;overflow-wrap:anywhere}
+.book-cover-placeholder{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12%;gap:.6rem;min-width:0;overflow:hidden;background:linear-gradient(145deg,var(--wash),var(--bg));outline:1px solid var(--bronze)}
+.placeholder-letter{font:500 clamp(2rem,7vw,5rem)/1 var(--serif);color:var(--cinnabar)}
+.placeholder-title{font:500 clamp(.8rem,1.6vw,1.2rem)/1.35 var(--serif);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.editAbout63,.aboutDialog63>button:first-child{float:right;margin:0 0 .7rem .8rem}
+.about63,.aboutForm63{overflow-wrap:anywhere}
+.aboutParagraph{white-space:pre-line}
+.about63 li{margin:.5rem 0}
+.about63 li a{text-decoration:underline;text-underline-offset:.2em}
+.aboutDialog63{width:min(94vw,42rem);max-height:90dvh;overflow:auto}
+.aboutForm63{clear:both;display:grid;gap:1rem}
+.aboutForm63 textarea,.aboutForm63 input{width:100%;min-width:0}
+.aboutForm63 output{color:var(--cinnabar)}
+#author63{margin:1rem 0 2rem}
+@media(max-width:540px){.editAbout63{display:block;float:none;margin:0 0 1rem auto}.book-cover-placeholder{gap:.3rem}}

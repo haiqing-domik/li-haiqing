@@ -108,28 +108,24 @@ function entries(bookId) {
 const bookPath = book => '#/book/' + encodeURIComponent(book.slug);
 const chapterPath = item => '#/chapter/' + item.id;
 
-function cover(book) {
-  const fallback = () => {
-    const frame = el('div',null,'cover art');
-    const panel = el('i',null,'panel');
-    const known = ['Луна над перевалом','Мэйхуа в снегу','Лодка на закате'].indexOf(book.title);
-    const index = known >= 0 ? known : Array.from(book.slug || book.title).reduce((n,c) => (n+c.codePointAt(0))%3,0);
-    panel.style.setProperty('--pos',index*50+'%');
-    const label = ['关山月','雪中梅','暮舟'][known] || book.title;
-    frame.append(panel,el('span',label,'vertical'));
-    frame.setAttribute('aria-hidden','true');
-    return frame;
-  };
-  if (!/^https?:\/\//i.test(book.cover_url || '')) return fallback();
-  const frame = fallback();
-  const img = el('img',null,'custom');
-  img.alt = '';
-  img.loading = 'lazy';
-  const panel = frame.firstElementChild;
-  img.onerror = () => img.replaceWith(panel);
-  panel.replaceWith(img);
-  img.src = book.cover_url;
-  return frame;
+function cover(book){
+  const title=book.title.trim();
+  function placeholder(){
+    const box=el('div',null,'cover book-cover-placeholder');
+    box.append(el('span',(Array.from(title)[0]||'書').toLocaleUpperCase('ru'),'placeholder-letter'),
+      el('span',title,'placeholder-title'));
+    box.setAttribute('aria-hidden','true');
+    return box;
+  }
+  const src=book.cover_url?.trim();
+  if(!src)return placeholder();
+  try{if(!['http:','https:'].includes(new URL(src,document.baseURI).protocol))return placeholder();}
+  catch{return placeholder();}
+  const image=el('img',null,'cover custom');
+  image.loading='lazy';image.alt='';
+  image.onerror=()=>image.replaceWith(placeholder());
+  image.src=src;
+  return image;
 }
 function list(items, notes=false,counts=null) {
   const box = el('div');
@@ -320,10 +316,13 @@ function byline(row){
   const person=people.get(row.author_id);
   return person?link(fullName(person),profilePath(person.id),'credit'):document.createTextNode('');
 }
-function bookTile(b){
-  const tile=el('article',null,'volume'),a=link(null,bookPath(b),'book');
-  a.append(cover(b),el('span',b.title));
-  tile.append(a,credits62(b),byline(b));
+function renderBookCard(book,details=false){
+  const tile=el('article',null,'volume'),card=link(null,bookPath(book),'book');
+  card.append(cover(book),el('span',book.title,'bookTitle63'));
+  tile.append(card,byline(book),credits62(book));
+  if(details===true)tile.append(
+    el('small',[book.rating||'PG-13',...(book.genres||[])].join(' · '),'bookTags'),
+    el('span',book.description,'blurb'));
   return tile;
 }
 function directory(){
@@ -446,16 +445,14 @@ async function universal(node,p,state){
     try{
       if(label==='Переводы'){
         const rows=await all(()=>recent(table('books').select('*').eq('author_id',id)));
-        const grid=el('div',null,'grid');grid.append(...rows.map(bookTile));
+        const grid=el('div',null,'grid');grid.append(...rows.map(book=>renderBookCard(book)));
         area.append(rows.length?grid:empty('Переводов пока нет'));
       }else if(label==='Главы'){
         const rows=await all(()=>recent(published('id,author_id,number,title,created_at,books(title)').eq('author_id',id).not('book_id','is',null)));
         area.append(list(rows));
       }else if(label==='Записи')await wall(area,id,state);
       else{
-        area.append(el('p',p.bio||'Описание пока не добавлено','notes'));
-        if(p.contacts)area.append(el('p',p.contacts,'notes'));
-        area.append(el('p','Списки подписок и подписчиков открываются по счётчикам в шапке профиля.'));
+        aboutContent63(area,await readAbout63(id));
       }
       if(n===seq)panel.replaceChildren(area);
     }catch(e){if(n===seq)panel.replaceChildren(empty(e.message));}
@@ -490,7 +487,7 @@ async function showcase(node,books,chapters){
   const popular=scores.map(s=>byId.get(s.book_id)).filter(Boolean).slice(0,3);
   for(const [label,rows] of [['Популярные произведения',popular],['В процессе',books.filter(b=>b.status!=='completed').slice(0,3)],['Завершённые переводы',books.filter(b=>b.status==='completed').slice(0,3)]]){
     const grid=el('div',null,'grid');
-    grid.append(...rows.map(bookTile));
+    grid.append(...rows.map(book=>renderBookCard(book)));
     node.append(el('h2',label),rows.length?grid:empty(label==='Популярные произведения'?'Здесь появятся книги с реакциями читателей':'Пока нет переводов'));
   }
 }
@@ -894,18 +891,7 @@ async function home() {
     const grid = el('div',null,'grid');
     for (const book of eligible) {
       if (q && !matches.has(book.id) && !fold(book.title).includes(q)) continue;
-      const card = link(null,bookPath(book),'book');
-      card.append(cover(book),el('span',book.title));
-      if(!options.compact_headers){
-        card.append(el('small',[book.rating || 'PG-13',...(book.genres||[])].join(' · '),'bookTags'),
-          el('span',book.description,'blurb'));
-      }
-      if(people.has(book.author_id)||visitor.teams?.some(r=>r.book_id===book.id)){
-        const tile=el('article',null,'volume');
-        tile.append(card,credits62(book),byline(book));
-        while(card.children.length>2)tile.append(card.children[2]);
-        grid.append(tile);
-      }else grid.append(card);
+      grid.append(renderBookCard(book,!options.compact_headers));
     }
     results.replaceChildren(grid.childElementCount ? grid : empty(books.length ? 'Ничего не найдено' : 'Здесь скоро появятся книги'));
     if (books.length && !grid.childElementCount) {
@@ -1511,6 +1497,92 @@ async function betaPage(state) {
   };
   return {node,title:'Кабинет беты'};
 }
+const readAbout63=(person=null)=>query(db.rpc('read_about63',{person}));
+function links63(value,strict=false){
+  const list=el('ul');
+  for(const raw of (value||'').split(/\r?\n/)){
+    if(!raw.trim())continue;
+    const match=raw.trim().match(/^([^:]+):\s*(https:\/\/\S+)$/i);
+    try{
+      if(!match||!match[1].trim())throw Error();
+      const url=new URL(match[2]);
+      if(url.protocol!=='https:'||url.username||url.password)throw Error();
+      const li=el('li'),a=link(match[1].trim(),url.href);
+      a.target='_blank';a.rel='noopener';li.append(a);list.append(li);
+    }catch{
+      if(strict)throw Error('Каждая ссылка должна иметь вид «Платформа: https://example.org»');
+    }
+  }
+  return list;
+}
+function aboutContent63(out,data,main=false){
+  if(!data)return;
+  const title=data.about_title?.trim(),text=data.about_text?.trim(),links=links63(data.about_links);
+  if(!main&&!title&&!text&&!links.childElementCount)return;
+  out.classList.add('about63');
+  out.append(el('h1',title||'Об авторе'));
+  for(const block of (text||'').replace(/\r\n?/g,'\n').split(/\n(?:[ \t]*\n)+/)){
+    if(block.trim())out.append(el('p',block.trim(),'aboutParagraph'));
+  }
+  if(links.childElementCount)out.append(links);
+}
+function aboutForm63(data,done){
+  const form=el('form',null,'editor aboutForm63'),message=el('output');
+  message.setAttribute('role','alert');
+  const fields=[
+    ['about_title','Заголовок',100,1],
+    ['about_text','Основной текст',5000,8],
+    ['about_links','Ссылки, по одной на строку',1000,3]
+  ];
+  for(const [key,name,max,rows] of fields){
+    const label=el('label',name+' · до '+max),field=el(rows===1?'input':'textarea');
+    field.name=key;field.value=data[key]||'';
+    if(rows>1)field.rows=rows;
+    if(key==='about_links')field.placeholder='Telegram: https://t.me/username';
+    label.append(field);form.append(label);
+  }
+  const save=el('button','Сохранить','button');save.type='submit';
+  form.append(save,message);
+  form.onsubmit=async e=>{
+    e.preventDefault();if(save.disabled)return;
+    const changes={};message.textContent='';
+    try{
+      for(const [key,name,max] of fields){
+        const value=form.elements.namedItem(key).value.trim();
+        if(Array.from(value).length>max)throw Error(name+' — максимум '+max+' символов');
+        changes[key]=value||null;
+      }
+      if(/[\r\n\u2028\u2029]/.test(changes.about_title||''))throw Error('Введите заголовок одной строкой');
+      links63(changes.about_links,true);
+      save.disabled=true;
+      await query(table('profiles').update(changes).eq('id',data.id).select('id').single());
+      await done();toast('Сохранено');
+    }catch(err){message.textContent=err.message;toast(err.message);}
+    finally{save.disabled=false;}
+  };
+  return form;
+}
+async function authorPage63(state){
+  const original=()=>$('#about').content.cloneNode(true).querySelector('article');
+  const data=previewOnly?null:await readAbout63().catch(()=>null);
+  const custom=!!data?.about_text?.trim(),node=custom?el('article',null,'narrow'):original();
+  if(custom)aboutContent63(node,data,true);
+  if(state.id&&state.id===data?.id){
+    node.prepend(button('✏️ Редактировать',()=>{
+      const dialog=el('dialog',null,'aboutDialog63');
+      const form=aboutForm63(data,async()=>{
+        dialog.close();
+        if(location.hash==='#/about')await route();
+      });
+      dialog.append(button('Закрыть',()=>dialog.close()),el('h2','Об авторе'),form);
+      dialog.onclose=()=>dialog.remove();
+      document.body.append(dialog);dialog.showModal();
+    }));
+    node.firstElementChild.className='editAbout63';
+  }
+  const title=data?.about_title?.trim();
+  return {node,browserTitle:title?title+' — Ли Хайцин — Уютный домик':site};
+}
 async function resolve(hash,state) {
   if (hash === '#/beta' && state.editor) return betaPage(state);
   if (!state.allowed) return closedPage(state);
@@ -1527,7 +1599,7 @@ async function resolve(hash,state) {
   if (hash === '#/') return home();
   if (hash === '#/portfolio') return portfolio();
   if (hash === '#/faq') return {title:'FAQ',node:$('#faq').content.cloneNode(true)};
-  if (hash === '#/about') return {title:'Об авторе',node:$('#about').content.cloneNode(true)};
+  if (hash === '#/about') return authorPage63(state);
   if (hash === '#/notes') {
     const node = el('section');
     node.append(el('h1','Заметки'),list(await entries(null),true));
@@ -1556,6 +1628,7 @@ function scrollShelf() {
 async function route() {
   readObserver61?.disconnect();
   document.querySelectorAll('dialog.social61').forEach(d=>d.close());
+  document.querySelectorAll('dialog.aboutDialog63').forEach(d=>d.close());
   const token = ++generation;
   remember();
   progressKey = null;
@@ -1596,7 +1669,7 @@ async function route() {
     updateBell();
     const result = await resolve(hash,state);
     if (token !== generation) return;
-    document.title = site;
+    document.title = result.browserTitle||site;
     page.replaceChildren(result.node);track61();
     requestAnimationFrame(readingProgress);
     if (!document.hasFocus()) $('#chapter-content')?.classList.add('obscured');

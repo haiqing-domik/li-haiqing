@@ -520,7 +520,7 @@ async function loadModeration() {
           () => update({is_hidden:!row.is_hidden})));
         if (row.user_id !== userId)
           controls.append(moderationAction('Заблокировать автора комментария',() =>
-            query(table('profiles').update({is_banned:true}).eq('id',row.user_id).select('id').single()),
+            query(db.rpc('ban_commenter63',{target:row.user_id})),
             'Запретить этому читателю публикации и реакции?'));
       } else {
         controls.append(moderationAction('Одобрить на сайт',() => update({is_approved:true})));
@@ -539,7 +539,15 @@ $('#moderationTab').onclick = () => run(async () => {
   await loadModeration();
 });
 
+async function adminAbout63(uid){
+  const box=$('#author63'),data=await readAbout63();
+  if(!box.isConnected||data?.id!==uid||uid!==userId||!isOwner)return;
+  box.replaceChildren(el('h2','Об авторе'),aboutForm63(data,()=>adminAbout63(uid)));
+  box.hidden=false;
+}
 async function start(user) {
+  $('#author63').hidden=true;
+  $('#author63').replaceChildren();
   if (user) {
     const state = await query(db.rpc('reader_state'));
     isOwner=state.author;
@@ -556,6 +564,7 @@ async function start(user) {
   $('#logout').hidden = !user;
   if (!user) return;
   userId = user.id;
+  if(isOwner)adminAbout63(userId).catch(e=>toast(e.message));
   adminStatus61(userId).catch(e=>toast(e.message));
   editBadge();
   await loadLibrary(...read(lastEditorKey(),'').split(':'));
