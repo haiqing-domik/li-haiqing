@@ -1,4 +1,30 @@
 'use strict';
+async function adminStatus61(uid){
+const CHIBI_REACTIONS=[
+ ['dark_grin','В чёрном','Ухмылка','😏'],
+ ['dark_laugh','В чёрном','Смеётся','😂'],
+ ['dark_facepalm','В чёрном','Ну вот…','🤦'],
+ ['light_tea','В белом','Пьёт чай','🍵'],
+ ['light_shock','В белом','Вот это поворот','😮'],
+ ['light_peek','В белом','Подглядывает','👀']
+].map(([key,character,emotion,emoji])=>({key,character,emotion,emoji,
+ label:character+' · '+emotion,url:'assets/chibi/'+key+'.webp'}));
+
+
+  const form=$('#status61 form');
+  form.replaceChildren();
+  await visit61(uid);
+  const p=await query(db.rpc('my_settings'));
+  if(!p||p.id!==userId||uid!==userId)return;
+  const values=choices61(form,p,CHIBI_REACTIONS);
+  const save=el('button','Сохранить статус','button');form.append(save);
+  form.onsubmit=async e=>{
+    e.preventDefault();save.disabled=true;
+    try{await query(db.rpc('options61',{opts:values()}));toast('Статус сохранён');}
+    catch(err){toast(err.message);}finally{save.disabled=false;}
+  };
+}
+
 // Права на запись дополнительно проверяются политиками Supabase.
 const booksMenu = $('#books'), chaptersMenu = $('#chapters');
 const bookForm = $('#book'), chapterForm = $('#chapter');
@@ -236,6 +262,7 @@ async function loadBook(chapterId = '') {
   $('#coverStatus').textContent='';
   renderGallery();
   bookForm.hidden = isNote();
+  teamPanel62(book);
   $('#numberLabel').hidden = isNote();
   $('#writingTitle').textContent = isNote() ? 'Заметки' : 'Главы';
   $('#chapter .button').textContent = isNote() ? 'Сохранить заметку' : 'Сохранить главу';
@@ -332,30 +359,44 @@ $('#backup').onclick = () => run(async () => {
   download('library-'+new Date().toISOString().slice(0,10)+'.json',
     JSON.stringify({exported_at:new Date().toISOString(),books,chapters},null,2),'application/json');
 });
-function betaAssignment() {
-  const form = el('form'), label = el('label','Email зарегистрированного читателя');
-  const email = el('input');
-  email.type = 'email';
-  email.required = true;
-  email.autocomplete = 'off';
-  label.append(email);
-  form.append(label);
-  for(const [value,title] of [['beta','Назначить бетой'],['coauthor','Назначить соавтором'],['reader','Снять роль']]){
-    const b=el('button',title);b.type='submit';b.value=value;form.append(b);
-  }
-  form.onsubmit = event => {
-    event.preventDefault();
-    const address = email.value.trim();
-    if(event.submitter?.type!=='submit')return;
-    const role=event.submitter.value;
-    if(!role || !confirm(event.submitter.textContent+' — '+address+'?'))return;
-    run(async () => {
-      await query(db.rpc('set_library_role',{reader_email:address,new_role:role}));
-      form.reset();
-      toast('Роль обновлена: '+roles[role]);
-    });
+function betaAssignment(){
+  const box=el('div'),label=el('label','Поиск по @никнейму'),input=el('input'),out=el('div',null,'matches61');
+  input.type='search';input.autocomplete='off';input.placeholder='@никнейм';
+  out.setAttribute('aria-live','polite');label.append(input);box.append(label,out);
+  let serial=0,timer;
+  input.oninput=()=>{
+    clearTimeout(timer);
+    const term=input.value.trim().replace(/^@/,'');
+    const token=++serial;
+    out.replaceChildren();
+    if(!term)return;
+    timer=setTimeout(async()=>{
+      try{
+        const rows=await searchUserByNickname(term);
+        if(token!==serial)return;
+        if(!rows.length)out.append(empty('Пользователь не найден'));
+        for(const p of rows){
+          const row=person61(p),buttons=el('div',null,'tools');
+          const role=el('small',roles[p.role]);
+          row.append(role,buttons);out.append(row);
+          for(const [value,text] of [['beta','Назначить бетой'],['coauthor','Назначить соавтором'],['reader','Снять роль']]){
+            if(value===p.role)continue;
+            buttons.append(action(text,async()=>{
+              const group=buttons.querySelectorAll('button');
+              group.forEach(b=>b.disabled=true);
+              try{
+                await query(db.rpc('role_set61',{target:p.id,nick:p.username,new_role:value}));
+                role.textContent=roles[value];toast('Роль обновлена · @'+p.username);
+                if(token===serial)input.oninput();
+              }finally{group.forEach(b=>b.disabled=false);}
+            }));
+          }
+        }
+      }catch(e){if(token===serial)out.textContent=e.message;}
+    },220);
   };
-  return form;
+  input.onkeydown=e=>{if(e.key==='Escape'){input.value='';input.oninput();}};
+  return box;
 }
 let countVersion = 0;
 async function editBadge() {
@@ -515,6 +556,7 @@ async function start(user) {
   $('#logout').hidden = !user;
   if (!user) return;
   userId = user.id;
+  adminStatus61(userId).catch(e=>toast(e.message));
   editBadge();
   await loadLibrary(...read(lastEditorKey(),'').split(':'));
 }
@@ -538,3 +580,54 @@ run(async () => {
   const {session} = await query(db.auth.getSession());
   await start(session?.user);
 });
+
+function searchUserByNickname(queryText,work=null){
+  return query(db.rpc('search62',{term:queryText.trim().replace(/^@/,''),work}));
+}
+function teamPanel62(book){
+  document.getElementById('team62')?.remove();
+  if(!book||(!isOwner&&book.author_id!==userId))return;
+  const box=el('section',null,'editor'),input=el('input'),out=el('div',null,'matches61');
+  box.id='team62';bookForm.after(box);
+  input.placeholder='@никнейм';input.type='search';input.autocomplete='off';
+  const work=book.id;
+  let replacement=null,token=0,timer;
+  const save=async request=>{
+    await query(request.select('id').single());
+    if(box.isConnected)teamPanel62(book);
+  };
+  box.append(el('h3','Бета-ридеры этой работы'));
+  loadTeams62(work).then(rows=>{
+    for(const r of rows){
+      const nick='@'+(r.profiles?.username||r.beta_user_id);
+      const row=el('div',null,'tools');
+      const match={book_id:work,id:r.id,beta_user_id:r.beta_user_id};
+      row.append(link(nick,profilePath(r.beta_user_id)),action('Снять',async()=>{
+        if(confirm('Снять '+nick+' с работы «'+book.title+'»?'))await save(table('book_betas').delete().match(match));
+      }));
+      if(rows.length===1)row.append(button('Заменить',()=>{
+        replacement=match;input.placeholder='Вместо '+nick;input.value='';input.oninput();input.focus();
+      }));
+      box.append(row);
+    }
+    input.oninput=()=>{
+      const v=++token;clearTimeout(timer);out.replaceChildren();
+      if(!input.value.trim())return;
+      timer=setTimeout(async()=>{
+        try{
+          const users=await searchUserByNickname(input.value,work);
+          if(v!==token)return;
+          for(const p of users){
+            if(rows.some(r=>r.beta_user_id===p.id)||p.id===book.author_id)continue;
+            const row=person61(p),data={beta_user_id:p.id};
+            row.append(el('small',roles[p.role]),action(replacement?'Заменить':'Назначить',()=>save(replacement?
+              table('book_betas').update(data).match(replacement):table('book_betas').insert({...data,book_id:work}))));
+            out.append(row);
+          }
+          if(!out.childElementCount)out.append(empty('Нет подходящих читателей'));
+        }catch(e){if(v===token)out.textContent=e.message;}
+      },220);
+    };
+    box.append(input,out,button('Сбросить поиск',()=>teamPanel62(book)));
+  }).catch(e=>box.append(empty(e.message)));
+}

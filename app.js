@@ -1,4 +1,15 @@
 'use strict';
+const CHIBI_REACTIONS=[
+ ['dark_grin','В чёрном','Ухмылка','😏'],
+ ['dark_laugh','В чёрном','Смеётся','😂'],
+ ['dark_facepalm','В чёрном','Ну вот…','🤦'],
+ ['light_tea','В белом','Пьёт чай','🍵'],
+ ['light_shock','В белом','Вот это поворот','😮'],
+ ['light_peek','В белом','Подглядывает','👀']
+].map(([key,character,emotion,emoji])=>({key,character,emotion,emoji,
+ label:character+' · '+emotion,url:'assets/chibi/'+key+'.webp'}));
+const readyChibi61=new Set(CHIBI_REACTIONS.map(r=>r.key));
+
 
 const SUPABASE_URL = 'https://ytnujmzjwczgsiejuxii.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl0bnVqbXpqd2N6Z3NpZWp1eGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzcyMTcsImV4cCI6MjExNDExMzIxN30.u3OIPfH7TyvUdgJEmzkdiMLm8Szld6DoYZzZtMHhn5I';
@@ -120,7 +131,7 @@ function cover(book) {
   img.src = book.cover_url;
   return frame;
 }
-function list(items, notes=false) {
+function list(items, notes=false,counts=null) {
   const box = el('div');
   if (!items.length) return empty(notes ? 'Пока нет опубликованных заметок' : 'Пока нет опубликованных глав');
   for (const item of items) {
@@ -134,6 +145,7 @@ function list(items, notes=false) {
     if(people.has(item.author_id)){
       const wrap=el('div',null,'chapterRow6');wrap.append(row,byline(item));box.append(wrap);
     }else box.append(row);
+    if(counts?.has(item.id))box.append(readButton61(item.id,counts.get(item.id)));
   }
   return box;
 }
@@ -209,13 +221,89 @@ function identity(id,profile) {
   a.append(picture({...profile,id}),el('strong',fullName(profile)));
   return a;
 }
+const statuses61={online:'В сети',translating:'Перевожу / Занят',away:'Отошёл',offline:'Не в сети'};
+let lastVisitor61;
+async function visit61(uid){
+  if(!uid || lastVisitor61===uid)return;
+  lastVisitor61=uid;
+  try{await query(db.rpc('visit61'));}catch{lastVisitor61=null;}
+}
+function icon61(key){
+  const found=CHIBI_REACTIONS.find(x=>x.key===key);
+  const src=found?(readyChibi61.has(key)?found.url:''):(/^https:\/\/[^\s]+$/.test(key||'')?key:'');
+  const fallback=()=>found?el('span',found.emoji,'chibi61'):document.createTextNode('');
+  if(!src)return fallback();
+  const img=el('img',null,'chibi61');img.alt=found?.label||'Иконка статуса';
+  img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(fallback());img.src=src;return img;
+}
+function status61(p){
+  const box=el('span',null,'presence61');
+  const paint=(key,mood)=>{
+    box.textContent=(statuses61[key]||statuses61.offline)+(mood?' · '+mood:'');
+    box.classList.toggle('online',key==='online');
+  };
+  paint(p.online_status||'offline',p.custom_status_text);
+  if(p.expires_in!=null)setTimeout(()=>paint('offline',''),Math.max(0,Number(p.expires_in)*1000));
+  return box;
+}
+function choices61(form,p,icons=CHIBI_REACTIONS){
+  const label=el('label','Статус'),select=el('select');
+  for(const [key,text] of Object.entries(statuses61))select.add(new Option(text,key));
+  select.value=p.online_status||'online';label.append(select);
+  const caption=el('label','Настроение'),mood=el('input');mood.maxLength=100;
+  mood.value=p.custom_status_text||'';caption.append(mood);
+  const palette=el('div',null,'palette61'),custom=el('label','Своя иконка · HTTPS'),url=el('input');
+  url.type='url';url.placeholder='https://';url.maxLength=2048;custom.append(url);
+  let key=p.status_icon||'';
+  if(key.startsWith('https://')){url.value=key;key='';}
+  const paint=()=>{
+    for(const b of palette.children)b.setAttribute('aria-pressed',String(!url.value && b.dataset.key===key));
+  };
+  for(const item of [{key:'',label:'Без иконки'},...icons]){
+    const b=button(item.label,()=>{url.value='';key=item.key;paint();});
+    b.dataset.key=item.key;b.prepend(icon61(item.key));palette.append(b);
+  }
+  url.oninput=()=>{key='';paint();};paint();
+  form.append(label,caption,el('strong','Чиби-реакция'),palette,custom);
+  return ()=>{
+    if(url.value && (!url.validity.valid || !url.value.startsWith('https://')))throw Error('Нужна ссылка HTTPS на изображение');
+    return {status:select.value,mood:mood.value.trim(),icon:url.value.trim()||key};
+  };
+}
+async function connections61(id,kind,title,state,refresh){
+  const info=await community(id);
+  if(state!==visitor)return;
+  const body=popup61(title);
+  if(!info.lists_visible){body.append(empty('Пользователь скрыл свои подписки'));return;}
+  const mine=state.active?(id===state.id?info:await community(state.id)):null;
+  const follows=new Set(mine?.subscriptions||[]);
+  for(const uid of info[kind]||[]){
+    if(!people.has(uid))continue;
+    const row=person61(people.get(uid));
+    if(uid!==state.id){
+      const label=()=>follows.has(uid)?'Отписаться':'Подписаться';
+      row.append(action(label(),async b=>{
+        if(!state.id){body.closest('dialog').close();return loginDialog();}
+        const remove=follows.has(uid);
+        await community(uid,remove?'unfollow':'follow');
+        if(remove)follows.delete(uid);else follows.add(uid);
+        b.textContent=label();
+        if(id===state.id && kind==='subscriptions' && remove)row.remove();
+        if(!body.childElementCount)body.append(empty('Пока никого'));
+        await refresh();
+      }));
+    }
+    body.append(row);
+  }
+  if(!body.childElementCount)body.append(empty('Пока никого'));
+}
 function profileHeader(p) {
   const box=el('section',null,'profileHead');
   const face=el('div',null,'profileFace');
   p={...p,...people.get(p.id)};
   face.append(picture(p),el('h1',fullName(p)),el('span',position(p),'badge'));
-  if(p.display_name)face.append(el('span','@'+p.username));
-  if (p.online) face.append(el('span','● В сети','online'));
+  const nick=el('span','@'+p.username,'nick61');nick.append(icon61(p.status_icon));
+  face.append(nick,status61(p));
   box.append(picture(p,true),face);
   if(p.bio) box.append(el('p',p.bio,'notes'));
   if(p.contacts) box.append(el('small','Контакты'),el('p',p.contacts,'notes'));
@@ -235,7 +323,7 @@ function byline(row){
 function bookTile(b){
   const tile=el('article',null,'volume'),a=link(null,bookPath(b),'book');
   a.append(cover(b),el('span',b.title));
-  tile.append(a,byline(b));
+  tile.append(a,credits62(b),byline(b));
   return tile;
 }
 function directory(){
@@ -298,7 +386,7 @@ async function wall(out,id,state){
         await query(table('post_comments').insert({post_id:post.id,content}));await refresh();
       }));
       else askLogin(thread,state);
-      row.append(thread);block.append(row);
+      row.append(panel62('post',post.id,state),thread);block.append(row);
     }
     out.replaceChildren(block);
   }
@@ -309,7 +397,11 @@ async function universal(node,p,state){
   const controls=el('div',null,'tools'),stats=el('div',null,'stats6');
   node.append(profileHeader(p),stats,controls);
   if(mine)controls.append(link('Настройки','#/settings','button'));
-  const count=()=>stats.textContent='Подписчики · '+info.fans+'     Подписки · '+info.follows;
+  const refresh=async()=>{Object.assign(info,await community(id));count();};
+  const count=()=>stats.replaceChildren(
+    action('Подписчики · '+info.fans,()=>connections61(id,'followers','Подписчики',state,refresh)),
+    action('Подписки · '+info.follows,()=>connections61(id,'subscriptions','Подписки',state,refresh))
+  );
   count();
   if(!mine){
     const follow=action('',async b=>{
@@ -363,11 +455,7 @@ async function universal(node,p,state){
       else{
         area.append(el('p',p.bio||'Описание пока не добавлено','notes'));
         if(p.contacts)area.append(el('p',p.contacts,'notes'));
-        for(const [title,ids] of [['Подписчики',info.followers],['Подписки',info.subscriptions]]){
-          const box=el('div',null,'peopleList');area.append(el('h2',title),box);
-          for(const uid of ids||[])if(people.has(uid))box.append(identity(uid,people.get(uid)));
-          if(!box.childElementCount)box.append(empty('Пока никого'));
-        }
+        area.append(el('p','Списки подписок и подписчиков открываются по счётчикам в шапке профиля.'));
       }
       if(n===seq)panel.replaceChildren(area);
     }catch(e){if(n===seq)panel.replaceChildren(empty(e.message));}
@@ -386,7 +474,10 @@ async function showcase(node,books,chapters){
   const left=el('div'),right=el('aside');
   left.append(el('h2','Последние обновления'),list(latest));
   if(founder){
-    right.append(el('small','Переводчик • Основатель Уютного домика'),identity(founder.id,founder),
+    const card=identity(founder.id,founder);
+    const info=await query(db.rpc('visible_profile',{person:founder.id})).catch(()=>null);
+    card.append(el('small','@'+founder.username),icon61(info?.status_icon));
+    right.append(el('small','Переводчик • Основатель Уютного домика'),card,
       link('Профиль Ли Хайцин →',profilePath(founder.id),'credit'),el('h3','Новости библиотеки'));
     for(const post of posts){
       const news=el('details'),headline=el('summary',(post.pinned?'Закреплено · ':'')+new Date(post.created_at).toLocaleDateString('ru-RU'));
@@ -614,7 +705,7 @@ function settingsPage(state) {
   jump.onchange=()=>sections.get(jump.value)?.click();
   grid.append(jump,menu,body);node.append(grid);
   const tabs=[
-    ['Настройки профиля','Общее','Личная информация','Аватар и фон профиля'],
+    ['Настройки профиля','Общее','Настройки приватности','Личная информация','Аватар и фон профиля'],
     ['Безопасность','Смена имени','Электронная почта','Смена пароля'],
     ['Оповещения и предпочтения','Оповещения','Метки','Рейтинги','Шапки работ','Чёрный список']
   ];
@@ -645,7 +736,7 @@ function settingsPage(state) {
     if(name==='Общее'){
       form.append(el('strong','Отношение к критике'));
       for(const [key,text] of Object.entries(critique)) choice(text,p.critique_policy===key,'policy',key);
-      const ghost=choice('Режим невидимки',p.is_invisible);
+
       if(communityReady){
         const name=field('Отображаемое имя','text',p.display_name || '');
         name.required=false;name.maxLength=64;
@@ -654,9 +745,20 @@ function settingsPage(state) {
         submit=async()=>{
           await community(state.id,'settings',{name:name.value,private:privacy.checked});
           p.is_private=privacy.checked;p.display_name=name.value.trim();
-          await persist({critique_policy:selected('policy'),is_invisible:ghost.checked});
+          await persist({critique_policy:selected('policy')});
         };
-      }else submit=()=>persist({critique_policy:selected('policy'),is_invisible:ghost.checked});
+      }else submit=()=>persist({critique_policy:selected('policy')});
+    }else if(name==='Настройки приватности'){
+      const label=el('label','Кто видит подписки и подписчиков'),access=el('select');
+      for(const [v,t] of [['public','Все'],['followers','Только подписчики'],['private','Только я']])access.add(new Option(t,v));
+      access.value=p.subscriptions_visibility||'public';label.append(access);form.append(label);
+      const hide=choice('Не показывать меня в списке прочитавших главы',p.hide_read_history);
+      const ghost=choice('Скрывать мой статус в сети',p.hide_online_status);
+      const values=choices61(form,p);
+      submit=async()=>{
+        const opts={...values(),visibility:access.value,hide_reads:hide.checked,hide_online:ghost.checked};
+        state.me=await query(db.rpc('options61',{opts}));
+      };
     }else if(name==='Личная информация'){
       form.append(el('p','Эти сведения видны в вашем публичном профиле.'));
       const bio=field('О себе · до 500 символов','textarea',p.bio),contacts=field('Контакты','textarea',p.contacts);
@@ -665,7 +767,13 @@ function settingsPage(state) {
       form.append(el('p','Файлы доступны по публичной ссылке. Изображения обрезаются по центру.'),mediaControl(false,state),mediaControl(true,state));
     }else if(name==='Смена имени'){
       const nick=field('Новый никнейм','text',p.username);nick.maxLength=48;
-      submit=()=>persist({username:nick.value.trim()});
+      nick.autocapitalize='none';nick.spellcheck=false;
+      submit=async()=>{
+        if(nick.value===p.username)return 'Имя не изменилось';
+        const username=await available61(nick.value);
+        try{await persist({username});nick.value=username;}
+        catch(e){throw e.code==='23505'?Error(nickTaken61):e;}
+      };
     }else if(name==='Электронная почта'){
       const email=field('Новый email','email');
       submit=async()=>{await query(db.auth.updateUser({email:email.value.trim()}));email.value='';return 'Проверьте новую и старую почту и подтвердите смену адреса.';};
@@ -792,9 +900,9 @@ async function home() {
         card.append(el('small',[book.rating || 'PG-13',...(book.genres||[])].join(' · '),'bookTags'),
           el('span',book.description,'blurb'));
       }
-      if(people.has(book.author_id)){
+      if(people.has(book.author_id)||visitor.teams?.some(r=>r.book_id===book.id)){
         const tile=el('article',null,'volume');
-        tile.append(card,byline(book));
+        tile.append(card,credits62(book),byline(book));
         while(card.children.length>2)tile.append(card.children[2]);
         grid.append(tile);
       }else grid.append(card);
@@ -821,8 +929,9 @@ async function bookPage(slug) {
   const top = el('div',null,'detail');
   const info = el('div');
   info.append(link('← Все книги','#/'),el('h1',book.title),byline(book),el('small',[book.rating || 'PG-13',...(book.genres||[])].join(' · ')),el('p',book.description));
+  info.append(credits62(book));
   top.append(cover(book),info);
-  node.append(top,el('h2','Оглавление'),list(await entries(book.id)));
+  node.append(top,el('h2','Оглавление'),await contents61(await entries(book.id)));
   return {node,title:book.title};
 }
 function settings(body) {
@@ -951,6 +1060,70 @@ function action(label,fn) {
   });
   return control;
 }
+const nickTaken61='Этот никнейм уже занят, выберите другой';
+async function available61(value){
+  const nick=value.trim().toLowerCase();
+  if(!/^[a-z0-9_]{3,48}$/.test(nick))throw Error('Никнейм должен содержать 3–48 символов a–z, 0–9 или _');
+  if(!await query(db.rpc('nick_free61',{nick})))throw Error(nickTaken61);
+  return nick;
+}
+function person61(p){
+  const item=el('div',null,'person61'),a=identity(p.id,p);
+  a.append(el('small','@'+p.username));
+  item.append(a);
+  return item;
+}
+function popup61(title){
+  const dialog=el('dialog',null,'social61'),body=el('div');
+  dialog.setAttribute('aria-label',title);
+  const close=button('Закрыть',()=>dialog.close());
+  dialog.append(close,el('h2',title),body);
+  dialog.onclose=()=>dialog.remove();
+  dialog.onclick=e=>{if(e.target.closest('a'))dialog.close();};
+  document.body.append(dialog);dialog.showModal();
+  return body;
+}
+function readButton61(id,total){
+  const b=action('Прочитано: '+total,async()=>{
+    const result=await query(db.rpc('readers61',{cid:id}));
+    if(!result)throw Error('Глава недоступна');
+    if(!b.isConnected)return;
+    const body=popup61('Прочитано: '+result.total);
+    for(const uid of result.ids)if(people.has(uid))body.append(person61(people.get(uid)));
+    if(result.hidden_count)body.append(el('p','и ещё '+result.hidden_count+' читателей'));
+    if(!result.total)body.append(empty('Пока нет отметок'));
+  });
+  b.className='count61';return b;
+}
+async function contents61(items){
+  const counts=new Map();
+  for(let i=0;i<items.length;i+=400){
+    const ids=items.slice(i,i+400).map(x=>x.id);
+    try{for(const r of await query(db.rpc('counts61',{ids})))counts.set(r.chapter_id,r.total);}
+    catch{toast('Не удалось получить число прочитавших');break;}
+  }
+  return list(items,false,counts);
+}
+let readObserver61;
+function track61(){
+  const marker=$('#end61');
+  if(!marker)return;
+  const id=marker.dataset.id;
+  window.__chapterMarkedRead??=Object.create(null);
+  if(window.__chapterMarkedRead[id])return;
+  const observer=readObserver61=new IntersectionObserver(entries=>{
+    if(!marker.isConnected||document.hidden||!entries.some(e=>e.isIntersecting)||window.__chapterMarkedRead[id])return;
+    window.__chapterMarkedRead[id]=true;
+    observer.disconnect();
+    query(db.rpc('mark61',{cid:id})).then(r=>{
+      if(marker.isConnected && r)marker.replaceChildren(readButton61(id,r.total));
+    }).catch(()=>toast('Не удалось отметить прочтение. Обновите страницу для повторной попытки.'));
+  });
+  observer.observe(marker);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(page && !document.hidden){readObserver61?.disconnect();track61();}
+});
 function loginDialog() {
   if (previewOnly) return toast('Вход доступен после подключения Supabase');
   $('#authDialog').showModal();
@@ -963,6 +1136,7 @@ function setupLogin() {
     registering = value;
     $('#nickname').hidden = !value;
     form.elements.username.required = value;
+    form.elements.username.disabled = !value;
     form.elements.password.autocomplete = value ? 'new-password' : 'current-password';
     $('#authTitle').textContent = submit.textContent = value ? 'Зарегистрироваться' : 'Войти';
     $('#swapLogin').textContent = value ? 'Войти' : 'Регистрация';
@@ -981,9 +1155,9 @@ function setupLogin() {
     const {email,password,username} = Object.fromEntries(new FormData(form));
     submit.disabled = $('#swapLogin').disabled = true;
     try {
-      if (registering && !username.trim()) throw Error('Укажите никнейм');
+      const nick=registering?await available61(username):null;
       const data = await query(registering ?
-        db.auth.signUp({email,password,options:{data:{username:username.trim()}}}) :
+        db.auth.signUp({email,password,options:{data:{username:nick}}}) :
         db.auth.signInWithPassword({email,password}));
       if (data.session) dialog.close();
       else {
@@ -991,7 +1165,12 @@ function setupLogin() {
         form.elements.password.value = '';
         message.textContent = 'Проверьте почту и подтвердите регистрацию.';
       }
-    } catch (error) { message.textContent = error.message; }
+    } catch (error) {
+      message.textContent=error.message;
+      if(registering && /database error saving new user|23505/i.test(error.message+' '+error.code)){
+        try{await available61(username);}catch(e){if(e.message===nickTaken61)message.textContent=nickTaken61;}
+      }
+    }
     finally { submit.disabled = $('#swapLogin').disabled = false; }
   };
 }
@@ -1085,32 +1264,12 @@ async function social(item,state) {
     comments.replaceChildren(...visible.map(r=>replyBlock(r,visible,state,refresh)));
     if (!visible.length) comments.append(empty('Пока нет комментариев'));
   }
-  const [reactions,sub] = await Promise.all([
-    all(() => table('reactions').select('emoji,user_id').eq('chapter_id',item.id).order('id')),
+  const [sub] = await Promise.all([
     item.book_id && state.id ? query(table('subscriptions').select('book_id')
       .eq('user_id',state.id).eq('book_id',item.book_id).maybeSingle()) : null,
     refresh()
   ]);
-  for (const [emoji,icon] of Object.entries(emojis)) {
-    const rows = reactions.filter(r => r.emoji === emoji);
-    let count = rows.length, mine = rows.some(r => r.user_id === state.id);
-    const control = action('',async () => {
-      if (!state.id) return loginDialog();
-      if (!state.active) return toast('Реакции заблокированы');
-      const key = {chapter_id:item.id,user_id:state.id,emoji};
-      const request = table('reactions');
-      await query(mine ? request.delete().match(key) : request.insert(key));
-      count += mine ? -1 : 1;
-      mine = !mine;
-      paint();
-    });
-    function paint() {
-      control.textContent = icon+' '+count;
-      control.setAttribute('aria-pressed',String(mine));
-    }
-    paint();
-    panel.append(control);
-  }
+  panel.append(panel62('chapter',item.id,state));
   if (item.book_id && state.active) panel.append(subscriptionButton(item.book_id,!!sub,state.id));
   if (item.book_id && !state.id) panel.append(button('Подписаться на книгу',loginDialog));
   node.append(panel,el('h2','Комментарии'));
@@ -1191,7 +1350,7 @@ async function profilePage(state) {
 
 async function reader(id,state) {
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) return missing();
-  const item = await query(published('*,books(title,slug)').eq('id',id).maybeSingle());
+  const item = await query(published('*,books(title,slug,author_id)').eq('id',id).maybeSingle());
   if (!item) return missing();
   const items = await entries(item.book_id);
   const i = items.findIndex(row => row.id === item.id);
@@ -1213,8 +1372,16 @@ async function reader(id,state) {
   if (items[i+1]) pager.append(link(book ? 'Следующая глава →' : 'Следующая заметка →',chapterPath(items[i+1])));
   const tools = settings(body);
   if (book) tools.append(bookmark(item.id));
-  if(communityReady && book && state.editor && state.me?.role==='beta')inlineBeta(tools,body,item,state);
+  if(book && eligible62(state,item.book_id,book.author_id))inlineBeta(tools,body,item,state);
   node.append(el('h1',item.title),byline(item),tools,body);
+  if(book && !previewOnly){
+    const end=el('div');end.id='end61';end.dataset.id=item.id;
+    try{
+      const data=await query(db.rpc('chapter_readers_count',{chapter_id:item.id}));
+      if(data)end.append(readButton61(item.id,data.total));
+    }catch{end.textContent='Счётчик временно недоступен';}
+    node.append(end);
+  }
   if (item.translator_notes?.trim()) {
     const notes = el('details');
     notes.append(el('summary','Примечания переводчика'),el('p',item.translator_notes,'notes'));
@@ -1260,13 +1427,14 @@ async function betaPage(state) {
   label.append(menu);
   node.append(el('h1','Кабинет беты'),label,area);
   const chapters = await all(() => table('chapters')
-    .select('id,number,title,is_published,books(title)').not('book_id','is',null)
+    .select('id,book_id,number,title,is_published,books(title,author_id)').not('book_id','is',null)
     .order('book_id').order('number').order('id'));
   for (const c of chapters) {
+    if(!eligible62(state,c.book_id,c.books?.author_id))continue;
     const caption = (c.books?.title || 'Без книги')+' · '+c.number+'. '+c.title+(c.is_published ? '' : ' (черновик)');
     menu.add(new Option(caption,c.id));
   }
-  if (!chapters.length) area.append(empty('Глав для вычитки пока нет'));
+  if (menu.options.length===1) area.append(empty('Глав для вычитки пока нет'));
   let current = '', dirty = false;
   menu.onchange = async () => {
     if (dirty && !confirm('Перейти к другой главе и сбросить неотправленную правку?')) {
@@ -1349,6 +1517,11 @@ async function resolve(hash,state) {
   if (hash === '#/people')return directory();
   if (hash === '#/settings') return settingsPage(state);
   if (hash.startsWith('#/user/')) return publicUser(hash.slice(7));
+  if(hash.startsWith('#/profile/@')){
+    const nick=decodeURIComponent(hash.slice(11)).toLowerCase();
+    const p=[...people.values()].find(x=>x.username.toLowerCase()===nick);
+    return p?publicUser(p.id):missing();
+  }
   if (hash === '#/profile') return profilePage(state);
   if (hash === '#/reviews') return reviewsPage(state);
   if (hash === '#/') return home();
@@ -1381,6 +1554,8 @@ function scrollShelf() {
   $('#shelf')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
 }
 async function route() {
+  readObserver61?.disconnect();
+  document.querySelectorAll('dialog.social61').forEach(d=>d.close());
   const token = ++generation;
   remember();
   progressKey = null;
@@ -1393,11 +1568,15 @@ async function route() {
     table('profiles');
     const state = await query(db.rpc('reader_state'));
     if (token !== generation) return;
+    if(!state.id)lastVisitor61=null;
     if(state.id && state.allowed){
       state.me=await query(db.rpc('my_settings'));
       if(token!==generation)return;
-      if(state.active) query(db.rpc('profile_ping')).catch(()=>{});
+      if(state.active)await visit61(state.id);
     }
+    state.teams=state.allowed&&!previewOnly?await loadTeams62().catch(e=>{toast(e.message);return [];}):[];
+    if(token!==generation)return;
+    state.editor=state.writer||!!(state.active&&state.teams.some(r=>r.beta_user_id===state.id));
     let directoryRows=null;
     if(state.allowed && !previewOnly){
       try{directoryRows=await all(()=>db.rpc('people6').order('username').order('id'));}
@@ -1418,7 +1597,7 @@ async function route() {
     const result = await resolve(hash,state);
     if (token !== generation) return;
     document.title = site;
-    page.replaceChildren(result.node);
+    page.replaceChildren(result.node);track61();
     requestAnimationFrame(readingProgress);
     if (!document.hasFocus()) $('#chapter-content')?.classList.add('obscured');
     if (state.id && result.bookId) {
@@ -1576,8 +1755,50 @@ if (previewOnly) {
   setInterval(() => {
     if (!document.hidden && visitor.id && visitor.allowed) {
       updateBell();
-      if(visitor.active)query(db.rpc('profile_ping')).catch(()=>{});
+
     }
   },60000);
 } catch { route(); }
+}
+
+function loadTeams62(work){
+  return all(()=>{
+    const q=table('book_betas').select('id,book_id,beta_user_id,profiles!book_betas_beta_user_id_fkey(username)').order('created_at').order('id');
+    return work?q.eq('book_id',work):q;
+  });
+}
+function eligible62(state,id,owner){
+  return state.active&&(state.writer||state.id===owner||state.teams.some(r=>r.book_id===id&&r.beta_user_id===state.id));
+}
+function credits62(b){
+  const line=document.createDocumentFragment();
+  const rows=(visitor.teams||[]).filter(r=>r.book_id===b.id&&r.profiles?.username);
+  if(rows.length){
+    const text=el('small','Бета: ','credit');
+    rows.forEach(({profiles:p},i)=>text.append(i?', ':'',link('@'+p.username,'#/profile/@'+encodeURIComponent(p.username))));
+    line.append(text);
+  }
+  return line;
+}
+function panel62(target_type,target_id,state){
+  const box=el('div',null,'tools reacts62'),target={target_type,target_id};
+  all(()=>table('content_reactions').select('reaction_key,user_id').match(target).order('id')).then(rows=>{
+    for(const r of CHIBI_REACTIONS){
+      const list=rows.filter(x=>x.reaction_key===r.key);
+      let mine=list.some(x=>x.user_id===state.id),n=list.length;
+      const b=action('',async()=>{
+        if(!state.id)return loginDialog();
+        if(!state.active)return toast('Реакции недоступны');
+        const key={...target,reaction_key:r.key},q=table('content_reactions');
+        await query((mine?q.delete().match({...key,user_id:state.id}):q.insert(key)).select('id').single());
+        n+=mine?-1:1;mine=!mine;paint();
+      });
+      function paint(){
+        b.title=r.label;b.setAttribute('aria-label',r.label+' · '+n);
+        b.setAttribute('aria-pressed',String(mine));b.replaceChildren(icon61(r.key),String(n));
+      }
+      paint();box.append(b);
+    }
+  }).catch(e=>box.textContent=e.message);
+  return box;
 }

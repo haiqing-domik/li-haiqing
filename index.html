@@ -12,15 +12,15 @@
   <title>Ли Хайцин — Уютный домик</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=6.0">
+  <link rel="stylesheet" href="style.css?v=6.2.1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="app.js?v=6.0"></script>
+  <script defer src="app.js?v=6.2.1"></script>
 </head>
 <body>
 <dialog id="authDialog" aria-labelledby="authTitle">
   <form class="editor" id="readerLogin">
     <h2 id="authTitle">Войти</h2>
-    <div id="nickname" hidden><label>Никнейм<input name="username" maxlength="48" autocomplete="nickname"></label></div>
+    <div id="nickname" hidden><label>Никнейм<input name="username" placeholder="a–z, 0–9, _ · от 3 символов" autocapitalize="none" spellcheck="false" maxlength="48" autocomplete="nickname"></label></div>
     <label>Email<input type="email" name="email" autocomplete="email" required></label>
     <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
     <p id="authMessage" role="status"></p>
