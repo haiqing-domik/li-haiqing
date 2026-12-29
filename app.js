@@ -1,6 +1,6 @@
 'use strict';
 
-const SUPABASE_URL = 'https://ytnujmzjwczgsiejuxii.supabase.com';
+const SUPABASE_URL = 'ytnujmzjwczgsiejuxii';
 const SUPABASE_ANON_KEY = 'sb_publishable_zNyTaP_oHeCKAipzgEGlcg_tPG8uxXhY';
 
 const $ = selector => document.querySelector(selector);
