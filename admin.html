@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23943227'/%3E%3Cpath d='M6 9h20M16 4v13M6 17l10-8 10 8M10 18h12l-6 4v6l-4-1M6 23h20' stroke='white' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ли Хайцин — Уютный домик</title>
@@ -47,8 +48,9 @@
       <form id="book">
         <label>Название<input name="title" required></label>
         <label>Адрес книги<input name="slug" required></label>
-        <label>Галерея обложек<input type="file" id="book-cover-files" accept="image/*" multiple></label>
-        <output id="coverStatus"></output>
+        <label>Галерея обложек<input type="file" id="book-cover-files" accept="image/*" multiple aria-describedby="coverHelp coverStatus"></label>
+        <small id="coverHelp">Можно выбрать несколько изображений до 32 МБ каждое. После сжатия до 150 КБ файлы сразу станут общедоступными.</small>
+        <output id="coverStatus" aria-live="polite"></output>
         <div id="cover-gallery"></div>
         <p>Чтобы применить изменения галереи, нажмите «Сохранить книгу». Удаление убирает ссылку из книги, файл остаётся в хранилище.</p>
         <label>Аннотация<textarea name="description" rows="4"></textarea></label>

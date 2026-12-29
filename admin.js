@@ -6,9 +6,13 @@ const fields = bookForm.elements, editor = chapterForm.elements;
 let library = [], userId, draftKey, baseline, lastSaved, activeChapter, busy = false;
 
 let isDirty=false, isOwner=false, covers=[], primaryCover=null;
-chapterForm.addEventListener('input',()=>{isDirty=true;});
+let bookDirty=false, loadedBook='', uploading=false;
+bookForm.addEventListener('input',e=>{
+  if(e.target.type!=='file') bookDirty=true;
+});
+chapterForm.addEventListener('input',()=>{isDirty=JSON.stringify(chapterData())!==baseline;});
 window.addEventListener('beforeunload',event=>{
-  if(isDirty && editor.content.value.trim()!==''){
+  if(isDirty || bookDirty || uploading){
     autosave();
     event.preventDefault();
     event.returnValue='';
@@ -38,10 +42,11 @@ async function coverBlob(file){
       let blob=await encode('image/webp');
       if(blob?.type!=='image/webp')blob=await encode('image/jpeg');
       if(!blob)throw Error('Ошибка сжатия изображения');
-      if(blob.size<=150*1024 || i===9)return blob;
+      if(blob.size<=150*1024)return blob;
       const ratio=Math.min(.91,Math.sqrt(150*1024/blob.size)*.98);
       width=Math.max(1,Math.floor(width*ratio));height=Math.max(1,Math.floor(height*ratio));
     }
+    throw Error('Не удалось сжать до 150 КБ');
   }finally{URL.revokeObjectURL(src);}
 }
 function renderGallery(){
@@ -49,14 +54,15 @@ function renderGallery(){
   area.replaceChildren();
   for(const url of covers){
     const figure=el('figure'), img=el('img');
-    img.src=url;img.alt='Обложка';img.loading='lazy';
+    img.src=url;img.alt='Обложка '+(area.childElementCount+1);img.loading='lazy';
     const main=button(url===primaryCover?'✓ Основная':'Сделать основной',()=>{
-      primaryCover=url;renderGallery();
+      primaryCover=url;bookDirty=true;renderGallery();
     });
     main.disabled=url===primaryCover;
+    figure.classList.toggle('primary',main.disabled);
     const remove=button('Удалить',()=>{
       const index=covers.indexOf(url);
-      covers.splice(index,1);
+      covers.splice(index,1);bookDirty=true;
       if(primaryCover===url)primaryCover=covers[index] || covers[0] || null;
       renderGallery();
     });
@@ -69,6 +75,8 @@ $('#book-cover-files').onchange=event=>{
   const files=Array.from(event.target.files);
   event.target.value='';
   run(async()=>{
+    uploading=true;
+    try {
     const store=db.storage.from('covers');
     const errors=[];
     for(const [index,file] of files.entries()){
@@ -78,11 +86,12 @@ $('#book-cover-files').onchange=event=>{
         const path=userId+'/'+crypto.randomUUID()+(blob.type==='image/webp'?'.webp':'.jpg');
         await query(store.upload(path,blob,{contentType:blob.type}));
         const url=store.getPublicUrl(path).data.publicUrl;
-        covers.push(url);primaryCover ||= url;
+        bookDirty=true;covers.push(url);primaryCover ||= url;
         renderGallery();
       }catch(e){errors.push(file.name+' — '+e.message);}
     }
     $('#coverStatus').textContent=errors.join(' · ') || 'Загрузка завершена';
+    } finally { uploading=false; }
   });
 };
 function listChapters(rows){
@@ -223,6 +232,7 @@ async function loadBook(chapterId = '') {
   showDate();
   covers=[...new Set([...(Array.isArray(book?.covers)?book.covers:[]),book?.cover_url].filter(u=>typeof u==='string' && /^https?:\/\//i.test(u)))];
   primaryCover=covers.includes(book?.cover_url) ? book.cover_url : covers[0] || null;
+  loadedBook=booksMenu.value;bookDirty=false;
   $('#coverStatus').textContent='';
   renderGallery();
   bookForm.hidden = isNote();
@@ -243,7 +253,13 @@ async function loadLibrary(id = '',chapterId = '') {
   await loadBook(chapterId);
   $('#workspace').hidden = false;
 }
-booksMenu.onchange = () => run(() => loadBook());
+booksMenu.onchange = () => run(async()=>{
+  if(bookDirty && !confirm('Отменить несохранённые изменения книги и обложек?')){
+    booksMenu.value=loadedBook;
+    return;
+  }
+  await loadBook();
+});
 chaptersMenu.onchange = () => run(async () => {
   try { await loadChapter(); }
   catch (error) { chaptersMenu.value = activeChapter?.id || ''; throw error; }
@@ -269,6 +285,7 @@ bookForm.onsubmit = event => {
       booksMenu.selectedOptions[0].text = book.title;
       fields.completed_at.value = book.completed_at || '';
     } else await loadLibrary(book.id);
+    bookDirty=false;
     toast('Книга сохранена');
   });
 };

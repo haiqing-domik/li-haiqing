@@ -561,3 +561,19 @@ html {
   .book:hover .art :is(.panel, img),
   button:hover, .button:hover { transform: none !important; }
 }
+
+/* Шёлк, тушь и рисовая бумага · галерея переплётов */
+#cover-gallery:not(:empty) {margin-block:1rem;align-items:start}
+#cover-gallery figure {padding:10px;border:1px solid var(--bronze);border-radius:8px;min-width:0;background:var(--wash)}
+#cover-gallery .primary {box-shadow:inset 0 0 0 3px var(--gold-glow),0 6px 16px var(--warm-shadow)}
+#cover-gallery .primary button:disabled {opacity:1;color:var(--accent);font-weight:bold}
+#cover-gallery img {display:block;box-shadow:0 4px 10px var(--warm-shadow);margin-bottom:8px}
+#cover-gallery button {width:100%;margin-inline:0;white-space:normal}
+#book-cover-files::file-selector-button {color:var(--accent);border:1px solid var(--bronze);border-radius:6px;padding:.65em;background:var(--wash);cursor:pointer}
+#coverStatus {overflow-wrap:anywhere}
+:focus-visible {outline:2px solid var(--bronze);outline-offset:3px}
+@media(max-width:520px){
+  #cover-gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #cover-gallery figure {padding:6px}
+  #cover-gallery button {min-height:44px;font-size:14px;padding:5px}
+}

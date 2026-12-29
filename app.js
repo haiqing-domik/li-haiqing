@@ -649,7 +649,7 @@ function readingProgress(){
   $('#to-top').hidden=scrollY<250;
 }
 function chapterHeader(node,item,items){
-  const words=item.content.replaceAll('*','').match(/\S+/g)?.length || 0;
+  const words=item.content.match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)?.length || 0;
   const mark=el('div','© Ли Хайцин','watermark');
   mark.setAttribute('aria-hidden','true');
   const line=el('div');line.id='reading-progress';
@@ -665,7 +665,9 @@ function chapterHeader(node,item,items){
 function exportChapter(row,format){
   const {id,book_id,number,title,content,is_published,created_at,updated_at}=row;
   const json=format==='json';
-  const text=json?JSON.stringify({id,book_id,number,title,content,is_published,created_at,updated_at},null,2):title+'\n\n'+content;
+  const notes=row.translator_notes || '';
+  const text=json?JSON.stringify({id,book_id,number,title,content,translator_notes:notes,is_published,created_at,updated_at},null,2)
+    :title+'\n\n'+content+(notes?'\n\nПримечания переводчика\n'+notes:'');
   download('chapter-'+number+'-'+id+'.'+format,text,json?'application/json':'text/plain');
 }
 function action(label,fn) {
