@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ли Хайцин — Уютный домик</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<dialog id="authDialog" aria-labelledby="authTitle">
+  <form class="editor" id="readerLogin">
+    <h2 id="authTitle">Войти</h2>
+    <div id="nickname" hidden><label>Никнейм<input name="username" maxlength="48" autocomplete="nickname"></label></div>
+    <label>Email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+    <p id="authMessage" role="status"></p>
+    <div class="tools">
+      <button class="button" id="submitLogin">Войти</button>
+      <button type="button" id="swapLogin">Регистрация</button>
+      <button type="button" id="closeLogin">Закрыть</button>
+    </div>
+  </form>
+</dialog>
+<header><div class="wrap bar">
+  <a class="brand" href="#/">
+    <b class="seal">海青</b><span class="brandText">Ли Хайцин<small>Уютный домик</small></span>
+  </a>
+  <nav aria-label="Основное меню">
+    <a href="#/">Главная</a>
+    <a href="#/" data-shelf>Книги и переводы</a>
+    <a href="#/notes">Заметки</a>
+    <a href="#/about">Об авторе</a>
+  </nav>
+  <div class="utilities">
+    <a id="portrait" hidden href="#/profile" aria-label="Мой профиль"></a>
+    <a id="bell" href="#/profile" hidden aria-label="Уведомления">🔔</a>
+    <details id="more">
+      <summary aria-label="Ещё" title="Разделы и вход">Ещё</summary>
+      <div class="dropdown">
+        <a id="profileLink" href="#/profile" hidden>Кабинет</a>
+        <a id="settingsLink" href="#/settings" hidden>Настройки</a>
+        <a id="betaLink" href="#/beta" hidden>Кабинет беты</a>
+        <a href="#/portfolio">Портфолио</a>
+        <a href="#/reviews">Отзывы</a>
+        <a href="#/faq">FAQ</a>
+        <button id="enter">Войти / Регистрация</button>
+      </div>
+    </details>
+  <select id="theme"  aria-label="Тема оформления">
+    <option value="light">☼ Светлая</option>
+    <option value="sepia">◐ Сепия</option>
+    <option value="dark">☾ Тёмная</option>
+  </select></div>
+</div></header>
+<main class="wrap" id="page" tabindex="-1"></main>
+<template id="faq">
+  <article class="narrow">
+    <h1>Частые вопросы</h1>
+    <h2>Как найти главу?</h2>
+    <p>Введите часть названия на главной. Поиск учитывает выбранные жанр и статус книги.</p>
+    <h2>Где хранятся закладки?</h2>
+    <p>В этом браузере на вашем устройстве. После очистки данных сайта закладки и история исчезнут.</p>
+    <h2>Можно ли поделиться переводом?</h2>
+    <p>Делитесь ссылкой на главу. Перед перепубликацией текста свяжитесь со мной.</p>
+    <h2>Нашли ошибку?</h2>
+    <p>Укажите книгу, номер главы и фразу с ошибкой. Сообщение попадёт на модерацию. Не указывайте личные данные. <a href="#/about">Написать Ли Хайцин →</a></p>
+  </article>
+</template>
+<template id="welcome">
+  <section class="hero">
+    <small>Переводы с китайского</small>
+    <h1>Между строк</h1>
+    <p>Добро пожаловать в мою библиотеку.<br>Здесь живут истории о любви, долге и судьбе.</p>
+    <a href="#/" class="button" data-shelf>Выбрать книгу ↓</a>
+  </section>
+</template>
+<template id="about">
+  <article class="narrow">
+    <small>Об авторе</small>
+    <h1>Ли Хайцин</h1>
+    <p>Я перевожу китайские романы. Особенно люблю сцены, где о чувствах говорят совсем тихо — оставляют на столе чашку горячего чая или придерживают для кого-то дверь.</p>
+    <p>Иногда я долго ищу одно точное слово, а потом рассказываю об этих поисках в заметках. Рада, что вы заглянули. Будет приятно узнать, какие строки запомнились вам.</p>
+    <h2>Написать мне</h2>
+    <p><a href="#/reviews">Оставить отзыв или написать автору →</a></p>
+  </article>
+</template>
+<footer class="wrap">Переводы Ли Хайцин <a href="#/about">Об авторе ↗</a></footer>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>

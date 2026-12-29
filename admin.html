@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ли Хайцин — Уютный домик</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="index.html#/"><b class="seal">海青</b><span class="brandText">Ли Хайцин<small>Уютный домик</small></span></a>
+  <select id="theme"  aria-label="Тема оформления">
+    <option value="light">☼ Светлая</option>
+    <option value="sepia">◐ Сепия</option>
+    <option value="dark">☾ Тёмная</option>
+  </select>
+  <button id="logout" hidden>Выйти</button>
+</div></header>
+<main class="wrap editor">
+  <div class="narrow">
+    <h1>Кабинет переводчика</h1>
+    <form id="login" hidden>
+      <label>Почта<input name="email" type="email" autocomplete="username" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button">Войти</button>
+    </form>
+    <section id="workspace" hidden>
+      <nav aria-label="Разделы кабинета">
+        <button id="libraryTab" aria-pressed="true">Библиотека</button>
+        <button id="moderationTab" aria-pressed="false">Модерация и читатели</button>
+        <button id="editsTab" aria-pressed="false">Правки от бет <span id="editCount" aria-live="polite">0</span></button>
+      </nav>
+      <section id="editPanel" hidden></section>
+      <section id="moderation" hidden></section>
+      <div id="libraryPanel">
+      <button id="backup">Скачать бэкап всей библиотеки (.json)</button>
+      <h2>Книга</h2>
+      <label>Выбрать книгу<select id="books"></select></label>
+      <form id="book">
+        <label>Название<input name="title" required></label>
+        <label>Адрес книги<input name="slug" required></label>
+        <label>Обложка (URL)<input name="cover_url" type="url"></label>
+        <label>Аннотация<textarea name="description" rows="4"></textarea></label>
+        <label>Возрастной рейтинг<select name="rating"><option>G</option><option selected>PG-13</option><option>R</option><option>NC-17</option><option>NC-21</option></select></label>
+        <label>Статус<select name="status">
+          <option value="in_progress">В процессе</option>
+          <option value="completed">Завершена</option>
+        </select></label>
+        <div id="finished"><label>Дата завершения (по умолчанию сегодня)<input type="date" name="completed_at"></label></div>
+        <label>Жанры и теги через запятую<input name="genres" placeholder="уся, сянься, даньмэй"></label>
+        <button class="button">Сохранить книгу</button>
+      </form>
+      <section id="writing" hidden>
+        <h2 id="writingTitle">Главы</h2>
+        <label>Выбрать запись<select id="chapters"></select></label>
+        <form id="chapter">
+          <label id="numberLabel">Номер<input name="number" type="number" required></label>
+          <label>Название<input name="title" required></label>
+          <label>Текст<textarea name="content" rows="16" maxlength="499999" required></textarea></label>
+          <details id="translator">
+            <summary>Примечания переводчика</summary>
+            <textarea name="translator_notes" aria-label="Примечания переводчика" rows="6"></textarea>
+          </details>
+          <label><input name="is_published" type="checkbox"> Опубликовать</label>
+          <output id="draft" aria-live="polite"></output>
+          <div class="tools">
+            <button class="button">Сохранить главу</button>
+            <button type="button" id="txt">Скачать главу (.txt)</button>
+          </div>
+        </form>
+      </section>
+      </div>
+    </section>
+    <div role="alert" id="message"></div>
+  </div>
+</main>
+<div id="toast" role="alert" hidden></div>
+</body>
+</html>
