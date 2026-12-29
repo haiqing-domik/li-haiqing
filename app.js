@@ -1,7 +1,7 @@
 'use strict';
 
-const SUPABASE_URL = 'ytnujmzjwczgsiejuxii';
-const SUPABASE_ANON_KEY = 'sb_publishable_zNyTaP_oHeCKAipzgEGlcg_tPG8uxXhY';
+const SUPABASE_URL = 'https://ytnujmzjwczgsiejuxii.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl0bnVqbXpqd2N6Z3NpZWp1eGlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzcyMTcsImV4cCI6MjExNDExMzIxN30.u3OIPfH7TyvUdgJEmzkdiMLm8Szld6DoYZzZtMHhn5I';
 
 const $ = selector => document.querySelector(selector);
 const page = $('#page');
