@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ли Хайцин — Уютный домик</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=6.3">
+  <link rel="stylesheet" href="style.css?v=6.4">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="app.js?v=6.3"></script>
-  <script defer src="admin.js?v=6.3"></script>
+  <script defer src="app.js?v=6.4"></script>
+  <script defer src="admin.js?v=6.4"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -55,14 +55,31 @@
         <output id="coverStatus" aria-live="polite"></output>
         <div id="cover-gallery"></div>
         <p>Чтобы применить изменения галереи, нажмите «Сохранить книгу». Удаление убирает ссылку из книги, файл остаётся в хранилище.</p>
+        <label>Авторство<select name="authorship_type"><option value="translation">Перевод с другого языка (с разрешения автора)</option><option value="original_author">Работа вашего авторства</option></select></label>
+        <div id="source64">
+          <label>Автор оригинала<input name="original_author" required></label>
+          <label>Ссылка на оригинал<input name="original_url" type="url" required placeholder="https://"></label>
+        </div>
+        <label>Тип работы<select name="work_type"><option value="original">Ориджинал</option><option value="fanfic">Фанфик по фэндому</option></select></label>
+        <label hidden id="fandom64">Фэндом<input name="fandom"></label>
+        <label>Пейринг / персонажи<input name="pairings_characters"></label>
+        <label>Направленность<select name="direction"><option value="gen">Джен</option><option value="het">Гет</option><option value="slash">Слэш</option><option value="femslash">Фемслэш</option><option value="other">Другое</option></select></label>
         <label>Аннотация<textarea name="description" rows="4"></textarea></label>
         <label>Возрастной рейтинг<select name="rating"><option>G</option><option selected>PG-13</option><option>R</option><option>NC-17</option><option>NC-21</option></select></label>
+        <small id="rating64" aria-live="polite"></small>
         <label>Статус<select name="status">
           <option value="in_progress">В процессе</option>
-          <option value="completed">Завершена</option>
+          <option value="completed">Завершена</option><option value="frozen">Заморожена</option>
         </select></label>
         <div id="finished"><label>Дата завершения (по умолчанию сегодня)<input type="date" name="completed_at"></label></div>
         <label>Жанры и теги через запятую<input name="genres" placeholder="уся, сянься, даньмэй"></label>
+        <div id="tags64"></div>
+        <label>Примечания<textarea name="author_notes" maxlength="20000" rows="7"></textarea></label>
+        <label>Посвящения и благодарности<textarea name="dedication_thanks" maxlength="5000" rows="4"></textarea></label>
+        <label>Размер работы<select name="work_size"><option value="drabble">Драббл</option><option value="mini">Мини</option><option value="midi">Миди</option><option value="maxi">Макси</option></select></label>
+        <label><input type="checkbox" name="show_wait_button" checked> Показывать «Жду продолжения»</label>
+        <label>Публикация на других ресурсах<select name="repost_policy"><option value="ask_author">Уточнять у автора/переводчика</option><option value="forbidden">Запрещена</option><option value="with_credit">Разрешена с указанием ссылки</option></select></label>
+        <label>Комментарии<select name="comments_policy"><option value="all">Разрешить всем</option><option value="registered_only">Только зарегистрированным</option><option value="disabled">Запретить</option></select></label>
         <button class="button">Сохранить книгу</button>
       </form>
       <section id="writing" hidden>

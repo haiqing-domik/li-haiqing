@@ -817,3 +817,31 @@ img.cover.custom{display:block;position:static;height:auto;aspect-ratio:2/3;obje
 .aboutForm63 output{color:var(--cinnabar)}
 #author63{margin:1rem 0 2rem}
 @media(max-width:540px){.editAbout63{display:block;float:none;margin:0 0 1rem auto}.book-cover-placeholder{gap:.3rem}}
+
+/* Паспорт работы • 6.4 */
+.book-meta,.sheet64,#tags64{min-width:0;max-width:100%;overflow-wrap:anywhere;color:var(--text,var(--ink))}
+.book-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;margin:1rem 0;font:1rem/1.6 var(--serif)}
+.book-meta p,.book-dedications,.book-meta-row,.message p{white-space:pre-wrap;margin:0;overflow-wrap:anywhere}
+.book-tags{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.book-badge,.book-tag,#tags64 button{display:inline-block;padding:.28rem .65rem;background:var(--wash);border:1px solid var(--line);border-radius:1rem;font:600 .85rem/1.35 system-ui;color:var(--ink);vertical-align:middle;max-width:100%}
+.book-badge:first-child,.bookTitle63 .book-badge,#tags64 button[aria-pressed=true]{color:var(--strong);border-color:var(--accent);background:var(--bg)}
+#tags64 button[aria-pressed=true]::before{content:'✓ '}
+#tags64 .book-tags{margin:.5rem 0 1rem}
+#book :is(input,textarea,select,label),.detail>div{min-width:0;max-width:100%;box-sizing:border-box}
+#book select{white-space:normal;height:auto;min-height:44px}
+#book [hidden]{display:none!important}
+.sheet64,.book-notes,.book-dedications{background:var(--wash);border-radius:10px;padding:.85rem 1rem;margin:.75rem 0}
+.book-dedications{border-inline-start:3px solid var(--accent)}
+.book-meta a{text-decoration:underline;text-underline-offset:.2em}
+.book-publish-note{border-top:1px solid var(--line);padding-top:.7rem}
+.sheet64 summary,.book-notes summary,.emoji64 summary{color:var(--strong);cursor:pointer;font-weight:600}
+.chapter-waiting{text-align:center;margin:2rem auto}
+.btn-waiting[aria-pressed=true]{background:var(--wash);color:var(--ink);border:1px solid var(--accent)}
+.emoji64{margin:.5rem 0;flex-basis:100%}
+.emoji64 button{padding:5px;border:1px solid var(--line);border-radius:50%;background:var(--wash)}
+.emoji64 .book-tags{padding:.5rem 0}
+@media(max-width:480px){
+ .book-meta{font-size:.95rem;gap:.65rem}
+ .sheet64,.book-notes,.book-dedications{padding:.65rem}
+ .social form,.social form>*{min-width:0;max-width:100%}
+}

@@ -1,6 +1,7 @@
 'use strict';
 async function adminStatus61(uid){
 const CHIBI_REACTIONS=[
+ ['sword_guard','Мечник','На страже','⚔️'],
  ['dark_grin','В чёрном','Ухмылка','😏'],
  ['dark_laugh','В чёрном','Смеётся','😂'],
  ['dark_facepalm','В чёрном','Ну вот…','🤦'],
@@ -248,14 +249,45 @@ function showDate() {
   $('#finished').hidden = fields.status.value !== 'completed';
 }
 fields.status.onchange = showDate;
+function syncMeta64(){
+  const source=fields.authorship_type.value==='translation';
+  $('#source64').hidden=!source;
+  for(const field of [fields.original_author,fields.original_url]){
+    field.required=source;
+    field.disabled=!source;
+  }
+  $('#fandom64').hidden=fields.fandom.disabled=fields.work_type.value!=='fanfic';
+  $('#rating64').textContent=ratings64[fields.rating.value];
+  const tags=selected64();
+  for(const chip of $('#tags64').querySelectorAll('button'))
+    chip.setAttribute('aria-pressed',String(tags.includes(fold(chip.textContent))));
+}
+function selected64(){return [...new Set(fields.genres.value.split(',').map(fold).filter(Boolean))]}
+for(const [group,labels] of Object.entries({
+  Жанры:'Ангст,Флафф,Юмор,Драма,Романтика,Приключения,Детектив,Фэнтези,Повседневность,Психология',
+  Предупреждения:'Смерть персонажа,Насилие,OOC,Underage,AU',
+  Категории:'Уся,Сянься,Даньмэй,Историческое,Современность'
+})){
+  const row=el('div',null,'book-tags');
+  $('#tags64').append(el('strong',group),row);
+  for(const name of labels.split(','))row.append(button(name,()=>{
+    const set=new Set(selected64()),key=fold(name);
+    if(!set.delete(key))set.add(key);
+    fields.genres.value=[...set].join(', ');
+    bookDirty=true;syncMeta64();
+  }));
+}
+for(const field of [fields.rating,fields.authorship_type,fields.work_type,fields.genres])
+  field.addEventListener('input',syncMeta64);
 async function loadBook(chapterId = '') {
   autosave();
   draftKey = null;
   isDirty=false;activeChapter=null;
   $('#writing').hidden = true;
   const book = library.find(b => b.id === booksMenu.value);
-  fill(bookForm,{...book,rating:book?.rating || 'PG-13',status:book?.status || 'in_progress',genres:(book?.genres || []).join(', ')});
-  showDate();
+  fill(bookForm,{authorship_type:'translation',work_type:'original',direction:'gen',work_size:'midi',
+    show_wait_button:true,repost_policy:'ask_author',comments_policy:'all',...book,rating:book?.rating || 'PG-13',status:book?.status || 'in_progress',genres:(book?.genres || []).join(', ')});
+  showDate();syncMeta64();
   covers=[...new Set([...(Array.isArray(book?.covers)?book.covers:[]),book?.cover_url].filter(u=>typeof u==='string' && /^https?:\/\//i.test(u)))];
   primaryCover=covers.includes(book?.cover_url) ? book.cover_url : covers[0] || null;
   loadedBook=booksMenu.value;bookDirty=false;
@@ -296,6 +328,15 @@ bookForm.onsubmit = event => {
   run(async () => {
     autosave();
     const data = Object.fromEntries(new FormData(bookForm));
+    data.show_wait_button=fields.show_wait_button.checked;
+    for(const k of ['original_author','original_url','fandom','author_notes','dedication_thanks','pairings_characters'])
+      if(k in data)data[k]=data[k].trim()||null;
+    if(data.authorship_type==='translation'){
+      if(!data.original_author||!data.original_url)throw Error('Укажите автора и ссылку на оригинал');
+      data.original_url=http64(data.original_url);
+      if(!data.original_url)throw Error('Ссылка на оригинал должна начинаться с http:// или https://');
+    }
+    if(data.author_notes?.length>20000||data.dedication_thanks?.length>5000)throw Error('Слишком длинные примечания или благодарности');
     data.title = data.title.trim();
     data.slug = data.slug.trim();
     if (!data.title || !data.slug) throw Error('Введите название и адрес книги');
@@ -518,7 +559,7 @@ async function loadModeration() {
         block.prepend(link(row.chapters?.title || 'Глава','index.html'+chapterPath({id:row.chapter_id}),'row'));
         controls.append(moderationAction(row.is_hidden ? 'Показать' : 'Скрыть',
           () => update({is_hidden:!row.is_hidden})));
-        if (row.user_id !== userId)
+        if (row.user_id && row.user_id !== userId)
           controls.append(moderationAction('Заблокировать автора комментария',() =>
             query(db.rpc('ban_commenter63',{target:row.user_id})),
             'Запретить этому читателю публикации и реакции?'));

@@ -1,5 +1,6 @@
 'use strict';
 const CHIBI_REACTIONS=[
+ ['sword_guard','Мечник','На страже','⚔️'],
  ['dark_grin','В чёрном','Ухмылка','😏'],
  ['dark_laugh','В чёрном','Смеётся','😂'],
  ['dark_facepalm','В чёрном','Ну вот…','🤦'],
@@ -316,12 +317,132 @@ function byline(row){
   const person=people.get(row.author_id);
   return person?link(fullName(person),profilePath(person.id),'credit'):document.createTextNode('');
 }
+const ratings64={G:'Для всех возрастов','PG-13':'До 13 лет рекомендуется читать со взрослыми',R:'Для старшей аудитории, возможны тяжёлые темы','NC-17':'Только для читателей от 17 лет','NC-21':'Только для читателей от 21 года'};
+function http64(raw){
+  try{
+    const url=new URL(raw);
+    if(['https:','http:'].includes(url.protocol))return url.href;
+  }catch{}
+  return null;
+}
+function external64(label,url){
+  const a=link(label,url);
+  a.target='_blank';a.rel='noopener noreferrer nofollow';
+  return a;
+}
+function renderBookMeta(b){
+  const box=el('section',null,'book-meta'),badges=el('div',null,'book-tags');
+  const rating=el('span',b.rating||'PG-13','book-badge');
+  rating.title=ratings64[rating.textContent];badges.append(rating);
+  for(const name of [{in_progress:'В процессе',completed:'Завершена',frozen:'Заморожена'}[b.status],
+    {drabble:'Драббл',mini:'Мини',midi:'Миди',maxi:'Макси'}[b.work_size],
+    {gen:'Джен',het:'Гет',slash:'Слэш',femslash:'Фемслэш',other:'Другое'}[b.direction],
+    {original:'Ориджинал',fanfic:'Фанфик'}[b.work_type],
+    {translation:'Перевод',original_author:'Авторская работа'}[b.authorship_type]])
+    if(name)badges.append(el('span',name,'book-badge'));
+  box.append(badges);
+  function line(label,value){
+    if(!value)return;
+    const row=el('div',null,'book-meta-row');
+    row.append(el('strong',label+' · '),value);box.append(row);
+  }
+  if(b.authorship_type==='translation'&&b.original_author){
+    const url=http64(b.original_url);
+    line('Оригинал',url?external64(b.original_author,url):b.original_author);
+  }
+  if(b.work_type==='fanfic')line('Фэндом',b.fandom);
+  line('Пейринг / персонажи',b.pairings_characters);
+  if(b.genres?.length){
+    const tags=el('div',null,'book-tags');
+    for(const t of b.genres)tags.append(el('span',t,'book-tag'));
+    box.append(tags);
+  }
+  if(b.description?.trim())box.append(el('p',b.description));
+  if(b.author_notes?.trim()){
+    const notes=el('details',null,'book-notes');notes.append(el('summary','Примечания'));
+    for(const part of b.author_notes.split(/\r?\n\s*\r?\n/))notes.append(el('p',part));
+    box.append(notes);
+  }
+  if(b.dedication_thanks?.trim()){
+    const thanks=el('div',null,'book-dedications');
+    thanks.append(el('strong','Посвящения и благодарности'),el('br'));
+    for(const part of b.dedication_thanks.split(/(https?:\/\/[^\s<>"]*[^\s<>".,;!?)])/ig))
+      thanks.append(/^https?:\/\//i.test(part)&&http64(part)?external64(part,http64(part)):part);
+    box.append(thanks);
+  }
+  const policy={ask_author:'Уточнять у автора/переводчика',forbidden:'Запрещена',with_credit:'Разрешена с указанием ссылки'}[b.repost_policy];
+  if(policy)box.append(el('small','Публикация на других ресурсах · '+policy,'book-publish-note'));
+  return box;
+}
+
+let stopWaiting64;
+function startWaiting64(state){
+  const btn=page.querySelector('[data-wait-book]');
+  if(!btn)return;
+  const id=btn.dataset.waitBook;
+  let mine=false,version=0,busy=false;
+  async function refresh(){
+    const n=++version;
+    try{
+      const [total,own]=await Promise.all([
+        table('book_waitlists').select('id',{count:'exact',head:true}).eq('book_id',id),
+        state.id?query(table('book_waitlists').select('id').eq('book_id',id).eq('user_id',state.id).maybeSingle()):null
+      ]);
+      if(total.error)throw total.error;
+      if(n!==version)return;
+      mine=!!own;btn.setAttribute('aria-pressed',String(mine));
+      btn.textContent=(mine?'✓ Жду продолжения':'⏳ Жду продолжения')+' • '+(total.count??total.data?.length??0);
+      btn.title=mine?'Снять отметку':'Жду продолжения';
+    }catch{if(n===version)btn.textContent='Обновить счётчик ожидания';}
+  }
+  btn.onclick=async()=>{
+    if(!state.id)return toast('Войдите');
+    if(!state.active)return toast('Доступ ограничен');
+    if(busy)return;
+    if(!btn.hasAttribute('aria-pressed'))return refresh();
+    busy=btn.disabled=true;
+    try{
+      const t=table('book_waitlists');
+      await query(mine?t.delete().eq('book_id',id).eq('user_id',state.id):t.insert({book_id:id,user_id:state.id}));
+    }catch(e){if(e.code!=='23505')toast(e.message);}
+    finally{await refresh();busy=btn.disabled=false;}
+  };
+  refresh();window.addEventListener('focus',refresh);
+  const channel=db.channel?.('waiting-'+id+'-'+generation)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'book_waitlists',filter:'book_id=eq.'+id},refresh)
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'book_waitlists'},refresh)
+    .subscribe(status=>{if(status==='SUBSCRIBED')refresh()});
+  stopWaiting64=()=>{window.removeEventListener('focus',refresh);if(channel)db.removeChannel(channel);};
+}
+function emojiPicker64(input){
+  const panel=el('details',null,'emoji64'),row=el('div',null,'book-tags');
+  panel.append(el('summary','Эмодзи'),row);
+  for(const item of CHIBI_REACTIONS){
+    const btn=button('',()=>{
+      const code=':'+item.key+':';
+      if(input.value.length+code.length-input.selectionEnd+input.selectionStart>input.maxLength)return toast('Недостаточно места для эмодзи');
+      input.setRangeText(code,input.selectionStart,input.selectionEnd,'end');input.focus();
+    });
+    btn.title=item.label;btn.setAttribute('aria-label',item.label);btn.append(icon61(item.key));row.append(btn);
+  }
+  return panel;
+}
+function messageText64(text){
+  const p=el('p');
+  for(const piece of String(text??'').split(/(:[a-z0-9_]+:)/g)){
+    const item=CHIBI_REACTIONS.find(x=>piece===':'+x.key+':');
+    p.append(item?icon61(item.key):piece);
+  }
+  return p;
+}
 function renderBookCard(book,details=false){
   const tile=el('article',null,'volume'),card=link(null,bookPath(book),'book');
-  card.append(cover(book),el('span',book.title,'bookTitle63'));
+  const title=el('span',book.title,'bookTitle63'),rating=el('small',book.rating||'PG-13','book-badge');
+  rating.title=ratings64[rating.textContent];title.append(' ',rating);
+  card.append(cover(book),title);
   tile.append(card,byline(book),credits62(book));
   if(details===true)tile.append(
-    el('small',[book.rating||'PG-13',...(book.genres||[])].join(' · '),'bookTags'),
+    el('small',(book.genres||[]).join(' · '),'bookTags'),
     el('span',book.description,'blurb'));
   return tile;
 }
@@ -347,6 +468,7 @@ function wallForm(hint,limit,send){
   const form=el('form',null,'social'),text=el('textarea'),submit=el('button','Опубликовать','button');
   text.rows=3;text.maxLength=limit;text.required=true;text.placeholder=hint;text.setAttribute('aria-label',hint);
   form.append(text,submit);
+  if(hint==='Написать комментарий')form.append(emojiPicker64(text));
   form.onsubmit=async e=>{
     e.preventDefault();
     if(submit.disabled||!text.value.trim())return;
@@ -485,7 +607,7 @@ async function showcase(node,books,chapters){
   box.append(left);if(founder)box.append(right);else box.style.display='block';
   node.append(box);
   const popular=scores.map(s=>byId.get(s.book_id)).filter(Boolean).slice(0,3);
-  for(const [label,rows] of [['Популярные произведения',popular],['В процессе',books.filter(b=>b.status!=='completed').slice(0,3)],['Завершённые переводы',books.filter(b=>b.status==='completed').slice(0,3)]]){
+  for(const [label,rows] of [['Популярные произведения',popular],['В процессе',books.filter(b=>b.status==='in_progress').slice(0,3)],['Завершённые переводы',books.filter(b=>b.status==='completed').slice(0,3)]]){
     const grid=el('div',null,'grid');
     grid.append(...rows.map(book=>renderBookCard(book)));
     node.append(el('h2',label),rows.length?grid:empty(label==='Популярные произведения'?'Здесь появятся книги с реакциями читателей':'Пока нет переводов'));
@@ -571,7 +693,7 @@ function replyBlock(row,rows,state,refresh) {
   const parent=rows.find(p=>p.id===row.reply_to);
   if(parent){
     const reply=el('small','Ответ для ');
-    reply.append(link(fullName(people.get(parent.user_id)||parent.profiles),profilePath(parent.user_id)));
+    reply.append(parent.user_id?link(fullName(people.get(parent.user_id)||parent.profiles),profilePath(parent.user_id)):parent.guest_name+' (гость)');
     box.prepend(reply);
   }
   if(state.active){
@@ -582,7 +704,7 @@ function replyBlock(row,rows,state,refresh) {
       reply.append(compose('comments',state.id,row.chapter_id,refresh,row.id));
       reply.querySelector('textarea').focus();
     }));
-    if(row.user_id!==state.id) actions.append(action('В ЧС',async()=>{
+    if(row.user_id&&row.user_id!==state.id) actions.append(action('В ЧС',async()=>{
       await setBlock(row.user_id,true);
       await refresh();
       toast('Комментарии скрыты. Отменить можно в настройках.');
@@ -861,7 +983,7 @@ async function home() {
   const controls = el('div',null,'tools');
   let status = '';
   const tabs = new Map();
-  for (const [value,label] of [['','Все'],['in_progress','В процессе'],['completed','Законченные работы']]) {
+  for (const [value,label] of [['','Все'],['in_progress','В процессе'],['completed','Законченные работы'],['frozen','Замороженные']]) {
     const tab = button(label,() => { status = value; render(); });
     tabs.set(value,tab);
     controls.append(tab);
@@ -914,7 +1036,7 @@ async function bookPage(slug) {
   const node = el('article');
   const top = el('div',null,'detail');
   const info = el('div');
-  info.append(link('← Все книги','#/'),el('h1',book.title),byline(book),el('small',[book.rating || 'PG-13',...(book.genres||[])].join(' · ')),el('p',book.description));
+  info.append(link('← Все книги','#/'),el('h1',book.title),byline(book),renderBookMeta(book));
   info.append(credits62(book));
   top.append(cover(book),info);
   node.append(top,el('h2','Оглавление'),await contents61(await entries(book.id)));
@@ -1203,8 +1325,8 @@ function subscriptionButton(bookId,following,userId,onRemove) {
 }
 function messageBlock(row) {
   const block = el('article',null,'message');
-  block.append(identity(row.user_id,row.profiles),
-    el('time',' · '+new Date(row.created_at).toLocaleString('ru-RU')),el('p',row.content));
+  block.append(row.user_id?identity(row.user_id,row.profiles):el('strong',(row.guest_name||'Читатель')+' (гость)'),
+    el('time',' · '+new Date(row.created_at).toLocaleString('ru-RU')),messageText64(row.content));
   return block;
 }
 function compose(kind,userId,chapterId,refresh,replyTo) {
@@ -1216,14 +1338,21 @@ function compose(kind,userId,chapterId,refresh,replyTo) {
   input.placeholder = kind === 'reviews' ? 'Ваш отзыв' : 'Ваш комментарий';
   input.setAttribute('aria-label',input.placeholder);
   const submit = el('button',kind === 'reviews' ? 'Отправить на модерацию' : 'Отправить','button');
+  const guest=kind==='comments'&&!userId?el('input'):null;
+  if(guest){
+    guest.placeholder='Ваше имя';guest.setAttribute('aria-label',guest.placeholder);
+    guest.required=true;guest.maxLength=60;form.append(guest);
+  }
   form.append(input,submit);
+  if(kind==='comments')form.append(emojiPicker64(input));
   form.onsubmit = async e => {
     e.preventDefault();
+    if(guest&&!guest.value.trim())return toast('Укажите имя');
     const content = input.value.trim();
     if (!content || submit.disabled) return;
     submit.disabled = input.readOnly = true;
     try {
-      const row = {user_id:userId,content};
+      const row = guest?{guest_name:guest.value.trim(),content}:{user_id:userId,content};
       if (chapterId) row.chapter_id = chapterId;
       if (replyTo) row.reply_to=replyTo;
       await query(table(kind).insert(row));
@@ -1242,11 +1371,14 @@ function askLogin(node,state) {
 async function social(item,state) {
   const node = el('section',null,'social');
   const panel = el('div',null,'tools');
-  const comments = el('div');
+  const comments = el('div'),heading=el('h2','Комментарии');
+  const mode=item.books?.comments_policy||'registered_only';
   async function refresh() {
+    if(mode==='disabled')return;
     const rows = await all(() => recent(table('comments').select('*,profiles(username,avatar_url)')
       .eq('chapter_id',item.id).eq('is_hidden',false)));
     const visible=rows.filter(r=>!blocked(r.user_id));
+    heading.textContent='Комментарии ('+visible.length+')';
     comments.replaceChildren(...visible.map(r=>replyBlock(r,visible,state,refresh)));
     if (!visible.length) comments.append(empty('Пока нет комментариев'));
   }
@@ -1258,13 +1390,17 @@ async function social(item,state) {
   panel.append(panel62('chapter',item.id,state));
   if (item.book_id && state.active) panel.append(subscriptionButton(item.book_id,!!sub,state.id));
   if (item.book_id && !state.id) panel.append(button('Подписаться на книгу',loginDialog));
-  node.append(panel,el('h2','Комментарии'));
+  node.append(panel,heading);
+  if(mode==='disabled'){node.append(empty('Комментарии отключены автором'));return node;}
   if (!previewOnly) {
     const author=await query(db.rpc('visible_profile',{person:item.author_id||null})).catch(()=>null);
     if(author?.critique_policy) node.append(el('span','Критика · '+critique[author.critique_policy],'badge'));
   }
-  if (state.active) node.append(compose('comments',state.id,item.id,refresh));
-  else askLogin(node,state);
+  if(state.active||(!state.id&&mode==='all'))node.append(compose('comments',state.id,item.id,refresh));
+  else{
+    if(!state.id)node.append(empty('Войдите, чтобы оставить комментарий'));
+    askLogin(node,state);
+  }
   node.append(comments);
   return node;
 }
@@ -1336,7 +1472,7 @@ async function profilePage(state) {
 
 async function reader(id,state) {
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) return missing();
-  const item = await query(published('*,books(title,slug,author_id)').eq('id',id).maybeSingle());
+  const item = await query(published('*,books(*)').eq('id',id).maybeSingle());
   if (!item) return missing();
   const items = await entries(item.book_id);
   const i = items.findIndex(row => row.id === item.id);
@@ -1345,6 +1481,10 @@ async function reader(id,state) {
   const node = el('article',null,'narrow');
   if (book) node.append(el('small','Глава ' + (i+1) + ' из ' + items.length));
   chapterHeader(node,item,items);
+  if(book){
+    const sheet=el('details',null,'sheet64');
+    sheet.append(el('summary','О работе · '+book.title),renderBookMeta(book));node.append(sheet);
+  }
   const body = el('div',null,'prose');
   body.id = 'chapter-content';
   for(const [index,text] of item.content.split(/[\r\n\u2028\u2029]/).entries()){
@@ -1367,6 +1507,16 @@ async function reader(id,state) {
       if(data)end.append(readButton61(item.id,data.total));
     }catch{end.textContent='Счётчик временно недоступен';}
     node.append(end);
+    if(item.is_published && book.show_wait_button!==false){
+      const wait=el('div',null,'chapter-waiting');
+      if(book.status==='completed')wait.append('Работа завершена ✓');
+      else{
+        const btn=button('⏳ Жду продолжения • …',()=>{});
+        btn.className='button btn-waiting';btn.dataset.waitBook=item.book_id;
+        wait.append(btn);
+      }
+      node.append(wait);
+    }
   }
   if (item.translator_notes?.trim()) {
     const notes = el('details');
@@ -1626,6 +1776,7 @@ function scrollShelf() {
   $('#shelf')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
 }
 async function route() {
+  stopWaiting64?.();stopWaiting64=null;
   readObserver61?.disconnect();
   document.querySelectorAll('dialog.social61').forEach(d=>d.close());
   document.querySelectorAll('dialog.aboutDialog63').forEach(d=>d.close());
@@ -1670,7 +1821,7 @@ async function route() {
     const result = await resolve(hash,state);
     if (token !== generation) return;
     document.title = result.browserTitle||site;
-    page.replaceChildren(result.node);track61();
+    page.replaceChildren(result.node);track61();startWaiting64(state);
     requestAnimationFrame(readingProgress);
     if (!document.hasFocus()) $('#chapter-content')?.classList.add('obscured');
     if (state.id && result.bookId) {
